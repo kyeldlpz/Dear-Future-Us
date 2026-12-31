@@ -11,7 +11,11 @@ import { isSupabaseConfigured } from "@/lib/utils";
 function AuthFormInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const next = searchParams.get("next") || "/dashboard";
+  const rawNext = searchParams.get("next") || "/dashboard";
+  const next =
+    rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.startsWith("/\\")
+      ? rawNext
+      : "/dashboard";
   const configured = isSupabaseConfigured();
 
   const [email, setEmail] = useState("");
@@ -57,7 +61,10 @@ function AuthFormInner() {
     } else {
       const { error: err } = await supabase.auth.signInWithPassword({ email, password });
       if (err) setError(err.message);
-      else router.push(next);
+      else {
+        router.push(next);
+        router.refresh();
+      }
     }
     setLoading(false);
   };

@@ -7,7 +7,7 @@ import {
   JAR_PALETTES,
   type JarNoteItem,
 } from "./TimeCapsuleJar";
-import { CONTRIBUTION_CATEGORIES, type ContributionCategoryId } from "@/lib/constants";
+import { CONTRIBUTION_CATEGORIES } from "@/lib/constants";
 
 const INITIAL_DEMO_NOTES: JarNoteItem[] = [
   { id: "d1", category: "resolutions", placement_seed: 10123 },

@@ -125,6 +125,7 @@ export default function CreateCapsulePage() {
     CONTRIBUTION_CATEGORIES.map((c) => c.id)
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [dateError, setDateError] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [createdResult, setCreatedResult] = useState<{
     capsuleId: string;
@@ -257,9 +258,13 @@ export default function CreateCapsulePage() {
             <button
               type="button"
               onClick={async () => {
-                await navigator.clipboard.writeText(createdResult.inviteUrl);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 2000);
+                try {
+                  await navigator.clipboard.writeText(createdResult.inviteUrl);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                } catch {
+                  setCopied(false);
+                }
               }}
               className="inline-flex items-center gap-1.5 px-5 min-h-[46px] bg-forest-deep text-white text-xs font-bold rounded-full cursor-pointer"
             >
@@ -520,11 +525,29 @@ export default function CreateCapsulePage() {
                     />
                   </div>
                 </div>
+                {dateError && (
+                  <p className="text-xs font-semibold text-[#8C2F24] bg-rose-soft/80 border border-rose/40 p-3 rounded-[12px]">
+                    {dateError}
+                  </p>
+                )}
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => setStep("look")}
+                  onClick={() => {
+                    const closeMs = new Date(toManilaIso(closesAt)).getTime();
+                    const revealMs = new Date(toManilaIso(revealsAt)).getTime();
+                    if (!closesAt || !revealsAt || Number.isNaN(closeMs) || Number.isNaN(revealMs)) {
+                      setDateError("Please enter valid close and reveal dates.");
+                      return;
+                    }
+                    if (revealMs < closeMs) {
+                      setDateError("Reveal date must be on or after the close date.");
+                      return;
+                    }
+                    setDateError(null);
+                    setStep("look");
+                  }}
                   className="w-full shrink-0 inline-flex items-center justify-center gap-2 min-h-[52px] bg-forest-deep text-white font-semibold text-sm rounded-full hover:bg-forest transition-colors cursor-pointer"
                 >
                   Next: Make it theirs

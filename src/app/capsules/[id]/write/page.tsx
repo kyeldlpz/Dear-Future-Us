@@ -104,6 +104,9 @@ export default function WriteContributionPage() {
     setCategoryId(catId);
     setVisibility(meta.defaultVisibility);
     setPromptIndex(0);
+    setDraftSavedMsg(null);
+    setSubmitError(null);
+    setMediaError(null);
     setStep("prompts");
 
     const res = await fetch(`/api/capsules/${params.id}/drafts?category=${catId}`);
@@ -156,13 +159,21 @@ export default function WriteContributionPage() {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
 
-      const preferredMime = MediaRecorder.isTypeSupported("audio/webm")
-        ? "audio/webm"
-        : MediaRecorder.isTypeSupported("audio/mp4")
-          ? "audio/mp4"
-          : "audio/ogg";
+      const preferredMime =
+        typeof MediaRecorder !== "undefined" && typeof MediaRecorder.isTypeSupported === "function"
+          ? MediaRecorder.isTypeSupported("audio/webm")
+            ? "audio/webm"
+            : MediaRecorder.isTypeSupported("audio/mp4")
+              ? "audio/mp4"
+              : MediaRecorder.isTypeSupported("audio/ogg")
+                ? "audio/ogg"
+                : ""
+          : "";
 
-      const recorder = new MediaRecorder(stream, { mimeType: preferredMime });
+      const recorder = preferredMime
+        ? new MediaRecorder(stream, { mimeType: preferredMime })
+        : new MediaRecorder(stream);
+      const resolvedMime = (recorder.mimeType || preferredMime || "audio/webm").split(";")[0]!;
       const chunks: BlobPart[] = [];
       let elapsed = 0;
 
@@ -170,10 +181,10 @@ export default function WriteContributionPage() {
         if (ev.data.size > 0) chunks.push(ev.data);
       };
       recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: preferredMime });
+        const blob = new Blob(chunks, { type: resolvedMime });
         if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
         setAudioBlob(blob);
-        setAudioMimeType(preferredMime);
+        setAudioMimeType(resolvedMime);
         setAudioDuration(Math.max(1, elapsed));
         setAudioPreviewUrl(URL.createObjectURL(blob));
         stream.getTracks().forEach((t) => t.stop());
@@ -234,6 +245,7 @@ export default function WriteContributionPage() {
     });
     setSavingDraft(false);
     if (res.ok) setDraftSavedMsg("Draft saved privately.");
+    else setDraftSavedMsg("Could not save draft right now. Please try again.");
   };
 
   const compileFullBody = () => {

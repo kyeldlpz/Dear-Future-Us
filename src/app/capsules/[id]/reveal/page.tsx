@@ -57,9 +57,12 @@ export default function RevealPage() {
   const [lidOpen, setLidOpen] = useState(false);
   const [selectedNote, setSelectedNote] = useState<RevealedNote | null>(null);
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
+  const [attachmentErrors, setAttachmentErrors] = useState<Record<string, boolean>>({});
+  const [loadingAttIds, setLoadingAttIds] = useState<Record<string, boolean>>({});
   const [drawnIds, setDrawnIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [lockedMsg, setLockedMsg] = useState<string | null>(null);
+  const [actionMsg, setActionMsg] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [reflectionText, setReflectionText] = useState("");
   const [reflectionOutcome, setReflectionOutcome] = useState<ReflectionOutcome>("did_it");
   const [shareInRecap, setShareInRecap] = useState(false);
@@ -76,10 +79,14 @@ export default function RevealPage() {
       setLoading(false);
       return;
     }
+    const freshNotes = (json.notes ?? []) as RevealedNote[];
     setCapsuleTitle(json.capsule.title);
     setJarTheme(json.capsule.jar_theme || "heirloom-apothecary");
     setTimezone(json.capsule.timezone);
-    setNotes(json.notes ?? []);
+    setNotes(freshNotes);
+    setSelectedNote((prev) =>
+      prev ? freshNotes.find((n) => n.id === prev.id) ?? prev : null
+    );
     if (json.capsule.effective_status === "opened") setLidOpen(true);
     setLoading(false);
   }, [params.id, router]);
@@ -90,6 +97,7 @@ export default function RevealPage() {
 
   const openNoteModal = useCallback(
     async (note: RevealedNote) => {
+      setActionMsg(null);
       setSelectedNote(note);
       setReflectionOutcome(note.reflection?.outcome ?? "did_it");
       setReflectionText(note.reflection?.reflection_text ?? "");
@@ -99,14 +107,26 @@ export default function RevealPage() {
       // Fetch short-lived (60s) signed URLs for any attached Polaroids or voice notes
       const atts = note.attachments ?? [];
       for (const att of atts) {
-        const res = await fetch(
-          `/api/capsules/${params.id}/attachments/signed-url?attachmentId=${att.id}`
-        );
-        if (res.ok) {
-          const json = await res.json();
-          if (json.url) {
-            setSignedUrls((prev) => ({ ...prev, [att.id]: json.url }));
+        setLoadingAttIds((prev) => ({ ...prev, [att.id]: true }));
+        setAttachmentErrors((prev) => ({ ...prev, [att.id]: false }));
+        try {
+          const res = await fetch(
+            `/api/capsules/${params.id}/attachments/signed-url?attachmentId=${att.id}`
+          );
+          if (res.ok) {
+            const json = await res.json();
+            if (json.url) {
+              setSignedUrls((prev) => ({ ...prev, [att.id]: json.url }));
+            } else {
+              setAttachmentErrors((prev) => ({ ...prev, [att.id]: true }));
+            }
+          } else {
+            setAttachmentErrors((prev) => ({ ...prev, [att.id]: true }));
           }
+        } catch {
+          setAttachmentErrors((prev) => ({ ...prev, [att.id]: true }));
+        } finally {
+          setLoadingAttIds((prev) => ({ ...prev, [att.id]: false }));
         }
       }
     },
@@ -124,21 +144,33 @@ export default function RevealPage() {
   };
 
   const handleOpenJar = async () => {
-    await fetch(`/api/capsules/${params.id}/open`, { method: "POST" });
+    setActionMsg(null);
+    const res = await fetch(`/api/capsules/${params.id}/open`, { method: "POST" });
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      setActionMsg({ tone: "error", text: json.error || "Could not open the capsule right now." });
+      return;
+    }
     setLidOpen(true);
   };
 
   const toggleReaction = async (noteId: string, emoji: string) => {
-    await fetch(`/api/capsules/${params.id}/reflections`, {
+    setActionMsg(null);
+    const res = await fetch(`/api/capsules/${params.id}/reflections`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ contribution_id: noteId, emoji }),
     });
-    loadReveal();
+    if (!res.ok) {
+      setActionMsg({ tone: "error", text: "Could not save your reaction. Please try again." });
+      return;
+    }
+    await loadReveal();
   };
 
   const saveReflection = async (noteId: string) => {
-    await fetch(`/api/capsules/${params.id}/reflections`, {
+    setActionMsg(null);
+    const res = await fetch(`/api/capsules/${params.id}/reflections`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -148,7 +180,12 @@ export default function RevealPage() {
         share_in_recap: shareInRecap,
       }),
     });
-    loadReveal();
+    if (!res.ok) {
+      setActionMsg({ tone: "error", text: "Could not save reflection. Please try again." });
+      return;
+    }
+    setActionMsg({ tone: "ok", text: "Reflection saved!" });
+    await loadReveal();
   };
 
   if (loading) {
@@ -224,14 +261,19 @@ export default function RevealPage() {
           />
 
           {!lidOpen ? (
-            <button
-              type="button"
-              onClick={handleOpenJar}
-              className="inline-flex items-center gap-2 px-8 py-4 min-h-[54px] bg-[#C8322B] text-[#F7EBD8] border-2 border-[#1F2A44] font-extrabold uppercase tracking-[0.06em] text-sm rounded-full shadow-[4px_4px_0_#1F2A44] cursor-pointer hover:-translate-y-0.5 transition-transform"
-            >
-              <Sparkles className="w-4 h-4" />
-              Open Our Capsule
-            </button>
+            <div className="flex flex-col items-center gap-3">
+              <button
+                type="button"
+                onClick={handleOpenJar}
+                className="inline-flex items-center gap-2 px-8 py-4 min-h-[54px] bg-[#C8322B] text-[#F7EBD8] border-2 border-[#1F2A44] font-extrabold uppercase tracking-[0.06em] text-sm rounded-full shadow-[4px_4px_0_#1F2A44] cursor-pointer hover:-translate-y-0.5 transition-transform"
+              >
+                <Sparkles className="w-4 h-4" />
+                Open Our Capsule
+              </button>
+              {actionMsg?.tone === "error" && (
+                <p className="text-xs font-bold text-[#C8322B]">{actionMsg.text}</p>
+              )}
+            </div>
           ) : (
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
@@ -337,42 +379,72 @@ export default function RevealPage() {
 
             {/* Attached Polaroids */}
             {(selectedNote.attachments ?? [])
-              .filter((a) => a.kind === "image" && signedUrls[a.id])
-              .map((att) => (
-                <div
-                  key={att.id}
-                  className="mx-auto max-w-[280px] bg-white border-2 border-[#1F2A44] p-3 pb-4 rounded-[6px] shadow-[4px_4px_0_#1F2A44] -rotate-1 space-y-2"
-                >
-                  <img
-                    src={signedUrls[att.id]}
-                    alt={att.caption || "Polaroid memory"}
-                    className="w-full max-h-64 object-cover rounded-[2px]"
-                  />
-                  {att.caption && (
-                    <p className="font-hand text-xl text-center text-[#1F2A44]">
-                      {att.caption}
-                    </p>
-                  )}
-                </div>
-              ))}
+              .filter((a) => a.kind === "image")
+              .map((att) =>
+                signedUrls[att.id] ? (
+                  <div
+                    key={att.id}
+                    className="mx-auto max-w-[280px] bg-white border-2 border-[#1F2A44] p-3 pb-4 rounded-[6px] shadow-[4px_4px_0_#1F2A44] -rotate-1 space-y-2"
+                  >
+                    <img
+                      src={signedUrls[att.id]}
+                      alt={att.caption || "Polaroid memory"}
+                      className="w-full max-h-64 object-cover rounded-[2px]"
+                    />
+                    {att.caption && (
+                      <p className="font-hand text-xl text-center text-[#1F2A44]">
+                        {att.caption}
+                      </p>
+                    )}
+                  </div>
+                ) : loadingAttIds[att.id] ? (
+                  <div
+                    key={att.id}
+                    className="p-4 text-center text-xs font-bold text-[#1F2A44]/60 bg-[#F7EBD8] border-2 border-dashed border-[#1F2A44]/25 rounded-[14px]"
+                  >
+                    Developing Polaroid…
+                  </div>
+                ) : attachmentErrors[att.id] ? (
+                  <div
+                    key={att.id}
+                    className="p-3 text-center text-xs font-bold text-[#C8322B] bg-[#F9D9D6] border border-[#C8322B]/40 rounded-[12px]"
+                  >
+                    Could not load attached photo.
+                  </div>
+                ) : null
+              )}
 
             {/* Attached Voice Notes */}
             {(selectedNote.attachments ?? [])
-              .filter((a) => a.kind === "audio" && signedUrls[a.id])
-              .map((att) => (
-                <div
-                  key={att.id}
-                  className="flex items-center gap-3 p-3.5 bg-[#CFE8E2] border-2 border-[#1F2A44] rounded-[16px]"
-                >
-                  <Volume2 className="w-5 h-5 text-[#1F2A44] shrink-0" />
-                  <audio controls src={signedUrls[att.id]} className="flex-1 h-9" />
-                  {att.duration_seconds && (
-                    <span className="text-xs font-bold tabular-nums-expressive">
-                      {att.duration_seconds}s
+              .filter((a) => a.kind === "audio")
+              .map((att) =>
+                signedUrls[att.id] ? (
+                  <div
+                    key={att.id}
+                    className="flex flex-col sm:flex-row sm:items-center gap-2.5 p-3.5 bg-[#CFE8E2] border-2 border-[#1F2A44] rounded-[16px]"
+                  >
+                    <span className="inline-flex items-center self-start sm:self-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#1F2A44] text-[11px] font-extrabold text-[#1F2A44] shrink-0 tabular-nums-expressive">
+                      <Volume2 className="w-3.5 h-3.5" />
+                      {att.duration_seconds ? `${att.duration_seconds}s` : "Voice"}
                     </span>
-                  )}
-                </div>
-              ))}
+                    <audio controls src={signedUrls[att.id]} className="w-full sm:flex-1 h-9 min-w-0" />
+                  </div>
+                ) : loadingAttIds[att.id] ? (
+                  <div
+                    key={att.id}
+                    className="p-3 text-center text-xs font-bold text-[#1F2A44]/60 bg-[#CFE8E2]/60 border-2 border-dashed border-[#1F2A44]/25 rounded-[14px]"
+                  >
+                    Loading voice note…
+                  </div>
+                ) : attachmentErrors[att.id] ? (
+                  <div
+                    key={att.id}
+                    className="p-3 text-center text-xs font-bold text-[#C8322B] bg-[#F9D9D6] border border-[#C8322B]/40 rounded-[12px]"
+                  >
+                    Could not load voice note.
+                  </div>
+                ) : null
+              )}
 
             <div className="text-sm sm:text-base leading-relaxed text-[#1F2A44] whitespace-pre-wrap">
               {selectedNote.body}
@@ -440,13 +512,24 @@ export default function RevealPage() {
                   />
                   Include in shareable recap
                 </label>
-                <button
-                  type="button"
-                  onClick={() => saveReflection(selectedNote.id)}
-                  className="px-5 py-2.5 bg-[#1F2A44] text-[#F2D35B] border-2 border-[#1F2A44] text-xs font-extrabold uppercase rounded-full cursor-pointer"
-                >
-                  Save Reflection
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => saveReflection(selectedNote.id)}
+                    className="px-5 py-2.5 bg-[#1F2A44] text-[#F2D35B] border-2 border-[#1F2A44] text-xs font-extrabold uppercase rounded-full cursor-pointer"
+                  >
+                    Save Reflection
+                  </button>
+                  {actionMsg && (
+                    <span
+                      className={`text-xs font-bold ${
+                        actionMsg.tone === "ok" ? "text-[#2A7F9E]" : "text-[#C8322B]"
+                      }`}
+                    >
+                      {actionMsg.text}
+                    </span>
+                  )}
+                </div>
               </div>
             )}
 

@@ -56,7 +56,9 @@ export default function SharedCapsulePage() {
   const [invitations, setInvitations] = useState<
     Array<{ id: string; label: string; token_hint: string; uses_count: number; revoked_at: string | null }>
   >([]);
+  const [inviteError, setInviteError] = useState<string | null>(null);
   const [closingConfirm, setClosingConfirm] = useState(false);
+  const [closeError, setCloseError] = useState<string | null>(null);
 
   const loadCapsule = useCallback(async () => {
     const res = await fetch(`/api/capsules/${params.id}`);
@@ -109,31 +111,42 @@ export default function SharedCapsulePage() {
   }, [params.id, loadCapsule]);
 
   const openInviteModal = async () => {
+    setInviteError(null);
     setInviteOpen(true);
     const res = await fetch(`/api/capsules/${params.id}/invitations`);
     if (res.ok) {
       const json = await res.json();
       setInvitations(json.invitations ?? []);
+    } else {
+      setInviteError("Could not load invitations.");
     }
   };
 
   const generateInvite = async () => {
+    setInviteError(null);
     const res = await fetch(`/api/capsules/${params.id}/invitations`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ label: "Barkada Link" }),
     });
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
     if (res.ok) {
       setNewInviteUrl(json.invite_url);
       setInvitations((prev) => [json.invitation, ...prev]);
+    } else {
+      setInviteError(json.error || "Could not generate invite link.");
     }
   };
 
   const revokeInvite = async (invitationId: string) => {
-    await fetch(`/api/capsules/${params.id}/invitations?invitationId=${invitationId}`, {
+    setInviteError(null);
+    const res = await fetch(`/api/capsules/${params.id}/invitations?invitationId=${invitationId}`, {
       method: "DELETE",
     });
+    if (!res.ok) {
+      setInviteError("Could not revoke invitation.");
+      return;
+    }
     setInvitations((prev) =>
       prev.map((inv) =>
         inv.id === invitationId ? { ...inv, revoked_at: new Date().toISOString() } : inv
@@ -142,10 +155,14 @@ export default function SharedCapsulePage() {
   };
 
   const closeEarly = async () => {
+    setCloseError(null);
     const res = await fetch(`/api/capsules/${params.id}/close`, { method: "POST" });
     if (res.ok) {
       setClosingConfirm(false);
       loadCapsule();
+    } else {
+      const json = await res.json().catch(() => ({}));
+      setCloseError(json.error || "Could not close submissions right now.");
     }
   };
 
@@ -359,6 +376,9 @@ export default function SharedCapsulePage() {
                         Seal submissions now? Friends won’t be able to add more notes, and sealed notes remain locked until{" "}
                         {formatInTimezone(capsule.reveals_at, capsule.timezone)}.
                       </p>
+                      {closeError && (
+                        <p className="text-xs font-bold text-[#C8322B]">{closeError}</p>
+                      )}
                       <div className="flex gap-2">
                         <button
                           type="button"
@@ -434,6 +454,10 @@ export default function SharedCapsulePage() {
               Generate New Invite Link
             </button>
 
+            {inviteError && (
+              <p className="text-xs font-bold text-[#C8322B]">{inviteError}</p>
+            )}
+
             {newInviteUrl && (
               <div className="space-y-2">
                 <p className="text-xs font-bold text-[#2A7F9E]">Copy this new link now (shown once):</p>
@@ -446,9 +470,13 @@ export default function SharedCapsulePage() {
                   <button
                     type="button"
                     onClick={async () => {
-                      await navigator.clipboard.writeText(newInviteUrl);
-                      setCopied(true);
-                      setTimeout(() => setCopied(false), 1800);
+                      try {
+                        await navigator.clipboard.writeText(newInviteUrl);
+                        setCopied(true);
+                        setTimeout(() => setCopied(false), 1800);
+                      } catch {
+                        setInviteError("Copy failed — select and copy the link manually.");
+                      }
                     }}
                     className="px-3.5 bg-[#1F2A44] text-[#F2D35B] rounded-[12px] cursor-pointer"
                     aria-label="Copy link"

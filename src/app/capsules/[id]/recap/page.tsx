@@ -42,11 +42,15 @@ export default function RecapPage() {
 
   const exportImage = async () => {
     if (!cardRef.current) return;
-    const dataUrl = await toPng(cardRef.current, { pixelRatio: 2 });
-    const link = document.createElement("a");
-    link.download = `dear-future-us-${recap?.year ?? 2027}-recap.png`;
-    link.href = dataUrl;
-    link.click();
+    try {
+      const dataUrl = await toPng(cardRef.current, { pixelRatio: 2 });
+      const link = document.createElement("a");
+      link.download = `dear-future-us-${recap?.year ?? 2027}-recap.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch {
+      setError("Could not export PNG in this browser. Try taking a screenshot instead.");
+    }
   };
 
   return (
