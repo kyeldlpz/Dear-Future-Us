@@ -16,7 +16,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
               How It Works
             </Link>
             <Link href="/#categories" className="hover:text-[#F2D35B] transition-colors">
-              Prompts
+              Note Types
             </Link>
             <Link href="/dashboard" className="hover:text-[#F2D35B] transition-colors">
               My Jars
@@ -80,7 +80,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
               How It Works
             </Link>
             <Link href="/#categories" onClick={() => setOpen(false)} className="py-2 border-b border-[#1F2A44]/15">
-              Prompts
+              Note Types
             </Link>
             <Link href="/dashboard" onClick={() => setOpen(false)} className="py-2">
               My Jars

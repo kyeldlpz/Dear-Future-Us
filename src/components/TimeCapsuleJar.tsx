@@ -202,34 +202,34 @@ export function TimeCapsuleJar({
     jarPivot.rotation.set(0.08, -0.22, -0.05);
     scene.add(jarPivot);
 
-    // Sculpted 3D LatheGeometry glass jar silhouette (thick rounded apothecary/candy jar)
+    // Smooth clean sculpted 3D glass silhouette (no spiky shoulder ribs)
     const profile: THREE.Vector2[] = [
-      new THREE.Vector2(0.0, -1.48),
-      new THREE.Vector2(0.72, -1.48),
-      new THREE.Vector2(1.06, -1.36),
-      new THREE.Vector2(1.24, -1.04),
-      new THREE.Vector2(1.3, -0.58),
-      new THREE.Vector2(1.28, -0.05),
-      new THREE.Vector2(1.18, 0.42),
-      new THREE.Vector2(0.95, 0.74),
-      new THREE.Vector2(0.72, 0.88),
-      new THREE.Vector2(0.68, 1.12),
-      new THREE.Vector2(0.74, 1.18),
-      new THREE.Vector2(0.66, 1.2),
+      new THREE.Vector2(0.0, -1.42),
+      new THREE.Vector2(0.68, -1.42),
+      new THREE.Vector2(1.04, -1.28),
+      new THREE.Vector2(1.26, -0.94),
+      new THREE.Vector2(1.32, -0.45),
+      new THREE.Vector2(1.28, 0.12),
+      new THREE.Vector2(1.14, 0.56),
+      new THREE.Vector2(0.86, 0.82),
+      new THREE.Vector2(0.68, 0.92),
+      new THREE.Vector2(0.68, 1.16),
+      new THREE.Vector2(0.75, 1.22),
+      new THREE.Vector2(0.66, 1.24),
     ];
-    const bodyGeo = new THREE.LatheGeometry(profile, 64);
+    const bodyGeo = new THREE.LatheGeometry(profile, 72);
     const glassMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(palette.glassMid),
-      roughness: 0.08,
-      metalness: 0.05,
-      transmission: 0.78,
+      roughness: 0.06,
+      metalness: 0.04,
+      transmission: 0.68,
       transparent: true,
-      opacity: 0.72,
-      ior: 1.52,
-      thickness: 1.15,
+      opacity: 0.78,
+      ior: 1.5,
+      thickness: 0.9,
       clearcoat: 1.0,
       clearcoatRoughness: 0.04,
-      reflectivity: 0.95,
+      reflectivity: 0.92,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
@@ -237,27 +237,7 @@ export function TimeCapsuleJar({
     glassMesh.renderOrder = 3;
     jarPivot.add(glassMesh);
 
-    // Fluted glass ribs ring around the shoulder (tactile Lemme bottle detail!)
-    const ribMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(palette.glassStart),
-      roughness: 0.14,
-      metalness: 0.06,
-      transparent: true,
-      opacity: 0.42,
-      clearcoat: 1,
-      depthWrite: false,
-    });
-    const shoulderRibGeo = new THREE.CylinderGeometry(0.032, 0.042, 0.34, 8);
-    for (let i = 0; i < 28; i++) {
-      const a = (i / 28) * Math.PI * 2;
-      const rib = new THREE.Mesh(shoulderRibGeo, ribMat);
-      rib.position.set(Math.cos(a) * 1.06, 0.56, Math.sin(a) * 1.06);
-      rib.rotation.y = -a;
-      rib.rotation.z = Math.cos(a) * 0.42;
-      rib.rotation.x = Math.sin(a) * 0.42;
-      rib.renderOrder = 4;
-      jarPivot.add(rib);
-    }
+    const ribMat = new THREE.MeshPhysicalMaterial({ visible: false });
 
     // Thick inner base cushion glow
     const baseDisc = new THREE.Mesh(
@@ -295,25 +275,25 @@ export function TimeCapsuleJar({
       lidGroup.add(r);
     }
 
-    // Sculpted 3D ribbon bow & metallic gold knob
+    // Wide sculpted 3D ribbon bow & metallic gold knob
     const bowGroup = new THREE.Group();
-    bowGroup.position.y = 0.28;
+    bowGroup.position.y = 0.24;
     lidGroup.add(bowGroup);
 
     const bowMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(palette.bowHex),
-      roughness: 0.38,
+      roughness: 0.36,
       metalness: 0.08,
     });
-    const leftLoop = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.12, 20, 40), bowMat);
-    leftLoop.position.set(-0.34, 0.14, 0);
-    leftLoop.scale.set(1.25, 0.72, 0.75);
-    leftLoop.rotation.z = 0.35;
+    const leftLoop = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.11, 20, 44), bowMat);
+    leftLoop.position.set(-0.48, 0.12, 0);
+    leftLoop.scale.set(1.42, 0.68, 0.55);
+    leftLoop.rotation.z = 0.18;
     bowGroup.add(leftLoop);
 
     const rightLoop = leftLoop.clone();
-    rightLoop.position.x = 0.34;
-    rightLoop.rotation.z = -0.35;
+    rightLoop.position.x = 0.48;
+    rightLoop.rotation.z = -0.18;
     bowGroup.add(rightLoop);
 
     const knobMat = new THREE.MeshStandardMaterial({
@@ -321,8 +301,8 @@ export function TimeCapsuleJar({
       roughness: 0.14,
       metalness: 0.92,
     });
-    const knobMesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 32, 32), knobMat);
-    knobMesh.position.y = 0.06;
+    const knobMesh = new THREE.Mesh(new THREE.SphereGeometry(0.17, 32, 32), knobMat);
+    knobMesh.position.y = 0.05;
     bowGroup.add(knobMesh);
 
     // 3D floating notes container inside the jar cavity
@@ -351,21 +331,21 @@ export function TimeCapsuleJar({
           CATEGORY_MAP[n.category as ContributionCategoryId] ?? CATEGORY_MAP.custom;
 
         const g = new THREE.Group();
-        const envGeo = new THREE.BoxGeometry(0.56, 0.36, 0.045);
+        const envGeo = new THREE.BoxGeometry(0.68, 0.44, 0.055);
         const envMat = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(cat.paperColor),
-          roughness: 0.65,
-          metalness: 0.02,
+          color: new THREE.Color(cat.paperAccent),
+          roughness: 0.55,
+          metalness: 0.05,
         });
         g.add(new THREE.Mesh(envGeo, envMat));
 
-        // Wax seal bead on front & back
-        const sealGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.065, 16);
+        // Cream wax seal bead for clear contrast inside glass
+        const sealGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.08, 16);
         sealGeo.rotateX(Math.PI / 2);
         const sealMat = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(cat.paperAccent),
+          color: new THREE.Color("#F7EBD8"),
           roughness: 0.28,
-          metalness: 0.15,
+          metalness: 0.08,
         });
         g.add(new THREE.Mesh(sealGeo, sealMat));
 

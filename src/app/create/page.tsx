@@ -22,6 +22,11 @@ import {
   getJarPalette,
 } from "@/components/TimeCapsuleJar";
 import {
+  OccasionAtmosphere,
+  OCCASION_THEMES,
+  type OccasionAtmosphereId,
+} from "@/components/OccasionAtmosphere";
+import {
   CONTRIBUTION_CATEGORIES,
   DEFAULT_TIMEZONE,
   type ContributionCategoryId,
@@ -30,13 +35,18 @@ import { formatInTimezone } from "@/lib/utils";
 
 type WizardStep = "who" | "when" | "look";
 
-const OCCASIONS = [
+const OCCASIONS: Array<{
+  id: OccasionAtmosphereId;
+  label: string;
+  defaultFor: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
   { id: "new-year", label: "New Year 2027", defaultFor: "Our Barkada", icon: PartyPopper },
   { id: "barkada", label: "Barkada Circle", defaultFor: "The Group Chat", icon: Users },
-  { id: "future-self", label: "Future Self", defaultFor: "2027 Me", icon: Sparkles },
-  { id: "family", label: "Family Jar", defaultFor: "The Family", icon: Heart },
-  { id: "work", label: "Work Team", defaultFor: "Our Team", icon: Briefcase },
-  { id: "thank-you", label: "Thank You Kindly", defaultFor: "Someone Special", icon: Gift },
+  { id: "graduation", label: "Graduation", defaultFor: "Class of 2027", icon: Sparkles },
+  { id: "christmas", label: "Christmas", defaultFor: "Our Family", icon: Gift },
+  { id: "wedding", label: "Wedding", defaultFor: "The Newlyweds", icon: Heart },
+  { id: "future-self", label: "Future Self", defaultFor: "2027 Me", icon: Briefcase },
 ];
 
 const REVEAL_PRESETS = [
@@ -74,7 +84,7 @@ const PREVIEW_NOTES = [
 export default function CreateCapsulePage() {
   const router = useRouter();
   const [step, setStep] = useState<WizardStep>("who");
-  const [occasionId, setOccasionId] = useState("new-year");
+  const [occasionId, setOccasionId] = useState<OccasionAtmosphereId>("barkada");
   const [recipient, setRecipient] = useState("Our Barkada");
   const [title, setTitle] = useState("Our 2027 Time Capsule");
   const [description, setDescription] = useState("");
@@ -95,6 +105,7 @@ export default function CreateCapsulePage() {
   const [copied, setCopied] = useState(false);
 
   const palette = useMemo(() => getJarPalette(jarTheme), [jarTheme]);
+  const occasionTheme = OCCASION_THEMES[occasionId] ?? OCCASION_THEMES.barkada;
 
   const toManilaIso = (localDateTime: string) => {
     if (localDateTime.endsWith("Z") || localDateTime.includes("+")) return localDateTime;
@@ -124,7 +135,7 @@ export default function CreateCapsulePage() {
     });
   };
 
-  const selectOccasion = (id: string) => {
+  const selectOccasion = (id: OccasionAtmosphereId) => {
     const occ = OCCASIONS.find((o) => o.id === id)!;
     setOccasionId(id);
     setRecipient(occ.defaultFor);
@@ -241,11 +252,13 @@ export default function CreateCapsulePage() {
 
   return (
     <div
-      className="min-h-screen transition-colors duration-500 flex flex-col"
-      style={{ backgroundColor: palette.stageBg }}
+      className="min-h-screen relative overflow-hidden transition-all duration-700 flex flex-col"
+      style={{ background: occasionTheme.stageBg }}
     >
+      <OccasionAtmosphere occasionId={occasionId} />
+
       {/* Top crisp bar matching Aqua Splash system */}
-      <header className="w-full bg-[#1F2A44] text-[#F7EBD8] px-4 sm:px-8 h-14 flex items-center justify-between">
+      <header className="relative z-20 w-full bg-[#1F2A44] text-[#F7EBD8] px-4 sm:px-8 h-14 flex items-center justify-between">
         <Link href="/" className="font-display text-xl font-bold tracking-[-0.04em] text-[#F7EBD8]">
           dear future us
         </Link>
@@ -258,26 +271,28 @@ export default function CreateCapsulePage() {
       </header>
 
       {/* Main Split Studio */}
-      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-8 py-6 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <main className="relative z-10 flex-1 mx-auto w-full max-w-7xl px-4 sm:px-8 py-6 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         {/* LEFT: Full-bleed Live 3D WebGL Jar Stage */}
         <section className="lg:col-span-7 flex flex-col items-center justify-center relative py-2 lg:py-6">
-          <TimeCapsuleJar
-            notes={PREVIEW_NOTES}
-            jarTheme={jarTheme}
-            showBow={showBow}
-            size="lg"
-            interactive3D
-            showCountTag
-            label={revealsAt.slice(0, 4) || "2027"}
-            tagTitle={title || "Our 2027 Jar"}
-            tagSubtitle={recipient ? `For ${recipient}` : undefined}
-            tagDate={formattedReveal}
-          />
+          <div className={occasionTheme.textTone === "light" ? "[&>div>p]:text-white/90" : ""}>
+            <TimeCapsuleJar
+              notes={PREVIEW_NOTES}
+              jarTheme={jarTheme}
+              showBow={showBow}
+              size="lg"
+              interactive3D
+              showCountTag
+              label={revealsAt.slice(0, 4) || "2027"}
+              tagTitle={title || "Our 2027 Jar"}
+              tagSubtitle={recipient ? `For ${recipient}` : undefined}
+              tagDate={formattedReveal}
+            />
+          </div>
         </section>
 
-        {/* RIGHT: Bold Outlined Who → When → Look Card */}
+        {/* RIGHT: Clean Crisp White Card (zero color clash!) */}
         <aside className="lg:col-span-5 w-full">
-          <div className="bg-[#F7EBD8] rounded-[28px] p-6 sm:p-8 shadow-[6px_6px_0_#1F2A44] border-2 border-[#1F2A44] space-y-6">
+          <div className="bg-white rounded-[28px] p-6 sm:p-8 shadow-[0_20px_50px_rgba(31,42,68,0.16)] border border-[#1F2A44]/15 space-y-6">
             {/* Stepper Pills */}
             <div className="flex items-center gap-2 flex-wrap">
               <button
@@ -550,7 +565,7 @@ export default function CreateCapsulePage() {
                             style={{ background: `radial-gradient(circle at 35% 30%, ${p.glassStart}, ${p.glassEnd})` }}
                           />
                           <span className="text-[10px] font-semibold text-forest truncate w-full text-center">
-                            {p.name.split(" ")[0]}
+                            {p.name}
                           </span>
                         </button>
                       );
