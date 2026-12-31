@@ -36,9 +36,9 @@ export const JAR_PALETTES: JarPalette[] = [
     glassMid: "#85CED1",
     glassEnd: "#2A7F9E",
     stageBg: "#85CED1",
-    lidHex: "#F7EBD8",
-    bowHex: "#C8322B",
-    knobHex: "#F2D35B",
+    lidHex: "#1F2A44",
+    bowHex: "#3A4969",
+    knobHex: "#F2C44B",
     accentHex: "#F2D35B",
   },
   {
@@ -58,29 +58,80 @@ export const JAR_PALETTES: JarPalette[] = [
     name: "Pool Noodle",
     glassStart: "#FAF0C6",
     glassMid: "#F2D35B",
-    glassEnd: "#C9A126",
+    glassEnd: "#C99824",
     stageBg: "#F2D35B",
     lidHex: "#1F2A44",
     bowHex: "#2A7F9E",
-    knobHex: "#C8322B",
+    knobHex: "#F2C44B",
     accentHex: "#85CED1",
   },
   {
     id: "amber-keepsake",
     name: "Wet Towel",
-    glassStart: "#F9CFCB",
+    glassStart: "#FBD4CF",
     glassMid: "#F08C83",
     glassEnd: "#C8322B",
     stageBg: "#F08C83",
-    lidHex: "#F7EBD8",
-    bowHex: "#1F2A44",
-    knobHex: "#F2D35B",
+    lidHex: "#1F2A44",
+    bowHex: "#3A4969",
+    knobHex: "#F2C44B",
     accentHex: "#F2D35B",
   },
 ];
 
 export function getJarPalette(id?: string): JarPalette {
   return JAR_PALETTES.find((p) => p.id === id) ?? JAR_PALETTES[0]!;
+}
+
+function createEnvelopeTexture(paperHex: string, sealHex: string): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 176;
+  const ctx = canvas.getContext("2d")!;
+
+  ctx.fillStyle = paperHex;
+  ctx.fillRect(0, 0, 256, 176);
+
+  // Subtle bottom side fold shadows
+  ctx.strokeStyle = "rgba(31, 42, 68, 0.14)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 176);
+  ctx.lineTo(128, 86);
+  ctx.lineTo(256, 176);
+  ctx.stroke();
+
+  // Top triangular flap
+  ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(128, 98);
+  ctx.lineTo(256, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(31, 42, 68, 0.18)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(128, 98);
+  ctx.lineTo(256, 0);
+  ctx.stroke();
+
+  // Cute tiny heart wax seal centered at flap tip
+  ctx.fillStyle = sealHex;
+  ctx.beginPath();
+  ctx.arc(120, 94, 10, 0, Math.PI * 2);
+  ctx.arc(136, 94, 10, 0, Math.PI * 2);
+  ctx.moveTo(111, 98);
+  ctx.lineTo(128, 118);
+  ctx.lineTo(145, 98);
+  ctx.closePath();
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 interface TimeCapsuleJarProps {
@@ -108,65 +159,6 @@ interface NoteBody3D {
   rotVel: THREE.Vector3;
 }
 
-/**
- * Draws a crisp folded-envelope canvas texture with triangular V-flap creases
- * and subtle shading so each 3D note reads unmistakably as a real sealed letter.
- */
-function createEnvelopeTexture(paperHex: string, edgeHex: string): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 176;
-  const ctx = canvas.getContext("2d")!;
-
-  ctx.fillStyle = paperHex;
-  ctx.fillRect(0, 0, 256, 176);
-
-  // Subtle folded flap shadow triangle
-  ctx.fillStyle = "rgba(31, 42, 68, 0.07)";
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(128, 102);
-  ctx.lineTo(256, 0);
-  ctx.closePath();
-  ctx.fill();
-
-  // Bottom side creases
-  ctx.strokeStyle = "rgba(31, 42, 68, 0.2)";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(0, 176);
-  ctx.lineTo(128, 86);
-  ctx.lineTo(256, 176);
-  ctx.stroke();
-
-  // Crisp upper V-flap
-  ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(128, 96);
-  ctx.lineTo(256, 0);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.strokeStyle = edgeHex;
-  ctx.globalAlpha = 0.55;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(128, 96);
-  ctx.lineTo(256, 0);
-  ctx.stroke();
-
-  // Outer crisp border
-  ctx.globalAlpha = 0.35;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(0, 0, 256, 176);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 const MAX_3D_NOTES = 36;
 
 export function TimeCapsuleJar({
@@ -188,7 +180,6 @@ export function TimeCapsuleJar({
   const palette = useMemo(() => getJarPalette(jarTheme), [jarTheme]);
   const [webglFailed, setWebglFailed] = useState(false);
 
-  // Refs synced into the live WebGL loop without rebuilding the scene
   const notesRef = useRef(notes);
   notesRef.current = notes;
   const lidOpenRef = useRef(lidOpen);
@@ -197,25 +188,31 @@ export function TimeCapsuleJar({
   showBowRef.current = showBow;
 
   const sceneRefs = useRef<{
-    glassMat?: THREE.MeshPhysicalMaterial;
+    fresnelUniforms?: {
+      uColorCenter: { value: THREE.Color };
+      uColorRim: { value: THREE.Color };
+    };
+    neckMat?: THREE.MeshPhysicalMaterial;
     lidMat?: THREE.MeshStandardMaterial;
     bowMat?: THREE.MeshStandardMaterial;
     knobMat?: THREE.MeshStandardMaterial;
-    ribMat?: THREE.MeshStandardMaterial;
     bowGroup?: THREE.Group;
     noteGroup?: THREE.Group;
     bodies: NoteBody3D[];
     syncNotes?: () => void;
   }>({ bodies: [] });
 
-  // Build Three.js scene once
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: "high-performance",
+      });
     } catch {
       setWebglFailed(true);
       return;
@@ -223,7 +220,7 @@ export function TimeCapsuleJar({
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.1;
     renderer.setSize(el.clientWidth || 380, el.clientHeight || 420);
     el.innerHTML = "";
     el.appendChild(renderer.domElement);
@@ -237,133 +234,199 @@ export function TimeCapsuleJar({
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
     const camera = new THREE.PerspectiveCamera(
-      34,
+      32,
       (el.clientWidth || 380) / (el.clientHeight || 420),
       0.1,
       50
     );
-    camera.position.set(0, 0.25, 6.9);
+    camera.position.set(0, 0.12, 6.8);
 
-    // Crisp studio 3-point lighting
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-    keyLight.position.set(4, 6, 5);
-    scene.add(keyLight);
+    // Clean studio lights
+    const key = new THREE.DirectionalLight(0xffffff, 2.0);
+    key.position.set(4, 6, 6);
+    scene.add(key);
 
-    const rimLight = new THREE.DirectionalLight(0xffe6f2, 1.4);
-    rimLight.position.set(-5, 3, -3);
-    scene.add(rimLight);
+    const fill = new THREE.HemisphereLight(0xffffff, 0x263248, 0.85);
+    scene.add(fill);
 
-    const fillLight = new THREE.HemisphereLight(0xffffff, 0x302838, 0.7);
-    scene.add(fillLight);
-
-    // Root jar pivot rotated smoothly by drag
     const jarPivot = new THREE.Group();
-    jarPivot.rotation.set(0.08, -0.22, -0.05);
+    jarPivot.rotation.set(0.06, 0, 0);
     scene.add(jarPivot);
 
-    // Smooth clean sculpted 3D glass silhouette (no spiky shoulder ribs)
-    const profile: THREE.Vector2[] = [
-      new THREE.Vector2(0.0, -1.42),
-      new THREE.Vector2(0.68, -1.42),
-      new THREE.Vector2(1.04, -1.28),
-      new THREE.Vector2(1.26, -0.94),
-      new THREE.Vector2(1.32, -0.45),
-      new THREE.Vector2(1.28, 0.12),
-      new THREE.Vector2(1.14, 0.56),
-      new THREE.Vector2(0.86, 0.82),
+    // Buttery-smooth SplineCurve glass candy-jar silhouette (80 segments = ZERO jagged edges!)
+    const controlPoints = [
+      new THREE.Vector2(0.0, -1.32),
+      new THREE.Vector2(0.58, -1.32),
+      new THREE.Vector2(0.95, -1.2),
+      new THREE.Vector2(1.22, -0.88),
+      new THREE.Vector2(1.32, -0.4),
+      new THREE.Vector2(1.29, 0.12),
+      new THREE.Vector2(1.16, 0.56),
+      new THREE.Vector2(0.92, 0.82),
       new THREE.Vector2(0.68, 0.92),
-      new THREE.Vector2(0.68, 1.16),
-      new THREE.Vector2(0.75, 1.22),
-      new THREE.Vector2(0.66, 1.24),
+      new THREE.Vector2(0.66, 1.12),
     ];
-    const bodyGeo = new THREE.LatheGeometry(profile, 72);
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(palette.glassMid),
-      roughness: 0.05,
-      metalness: 0.04,
+    const curve = new THREE.SplineCurve(controlPoints);
+    const smoothPoints = curve.getPoints(64);
+    const bodyGeo = new THREE.LatheGeometry(smoothPoints, 80);
+
+    // Thick-glass Fresnel rim shader (gives that unmistakable rounded glass jar depth!)
+    const fresnelUniforms = {
+      uColorCenter: { value: new THREE.Color(palette.glassMid) },
+      uColorRim: { value: new THREE.Color(palette.glassEnd) },
+    };
+    const fresnelMat = new THREE.ShaderMaterial({
+      uniforms: fresnelUniforms,
       transparent: true,
-      opacity: 0.3,
-      ior: 1.48,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
-      reflectivity: 0.95,
-      envMapIntensity: 1.6,
-      side: THREE.FrontSide,
       depthWrite: false,
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vNormal = normalize(normalMatrix * normal);
+          vViewDir = normalize(-mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColorCenter;
+        uniform vec3 uColorRim;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          float ndotv = clamp(dot(normalize(vNormal), normalize(vViewDir)), 0.0, 1.0);
+          float fresnel = pow(1.0 - ndotv, 2.35);
+          vec3 col = mix(uColorCenter, uColorRim, fresnel * 0.95);
+          // Crisp glossy studio specular streaks
+          vec3 lightDir1 = normalize(vec3(-0.55, 0.65, 0.72));
+          float spec1 = pow(max(dot(reflect(-lightDir1, vNormal), vViewDir), 0.0), 34.0);
+          vec3 lightDir2 = normalize(vec3(0.68, 0.35, 0.62));
+          float spec2 = pow(max(dot(reflect(-lightDir2, vNormal), vViewDir), 0.0), 48.0);
+          col += vec3(1.0) * (spec1 * 0.85 + spec2 * 0.45);
+          float alpha = mix(0.24, 0.88, fresnel) + spec1 * 0.55 + spec2 * 0.35;
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
+        }
+      `,
     });
-    const glassMesh = new THREE.Mesh(bodyGeo, glassMat);
-    glassMesh.renderOrder = 3;
+    const glassMesh = new THREE.Mesh(bodyGeo, fresnelMat);
+    glassMesh.renderOrder = 4;
     jarPivot.add(glassMesh);
 
-    const ribMat = new THREE.MeshPhysicalMaterial({ visible: false });
-
-    // Thick inner base cushion glow
-    const baseDisc = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.86, 0.72, 0.12, 48),
-      new THREE.MeshPhysicalMaterial({
-        color: 0xffffff,
-        roughness: 0.25,
-        transparent: true,
-        opacity: 0.28,
-        depthWrite: false,
-      })
+    // Subtle thick inner glass neck collar
+    const neckMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(palette.glassEnd),
+      roughness: 0.14,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+    });
+    const neckCollar = new THREE.Mesh(
+      new THREE.TorusGeometry(0.67, 0.055, 20, 48),
+      neckMat
     );
-    baseDisc.position.y = -1.36;
-    jarPivot.add(baseDisc);
+    neckCollar.rotation.x = Math.PI / 2;
+    neckCollar.position.y = 0.94;
+    neckCollar.renderOrder = 3;
+    jarPivot.add(neckCollar);
 
-    // Lid Assembly (fluted cap + optional sculpted bow + metallic gold finial)
+    // Sleek wide ribbed lid
     const lidGroup = new THREE.Group();
-    lidGroup.position.y = 1.24;
+    lidGroup.position.y = 1.2;
     jarPivot.add(lidGroup);
 
     const lidMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(palette.lidHex),
       roughness: 0.28,
-      metalness: 0.12,
+      metalness: 0.18,
     });
-    const capMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.84, 0.44, 48), lidMat);
+    const capMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.84, 0.84, 0.38, 64),
+      lidMat
+    );
     lidGroup.add(capMesh);
 
-    const capRibGeo = new THREE.BoxGeometry(0.04, 0.38, 0.05);
-    for (let i = 0; i < 32; i++) {
-      const a = (i / 32) * Math.PI * 2;
+    const capRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.84, 0.035, 16, 64),
+      lidMat
+    );
+    capRim.rotation.x = Math.PI / 2;
+    capRim.position.y = 0.18;
+    lidGroup.add(capRim);
+
+    const capRibGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.34, 8);
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2;
       const r = new THREE.Mesh(capRibGeo, lidMat);
-      r.position.set(Math.cos(a) * 0.83, 0, Math.sin(a) * 0.83);
-      r.rotation.y = -a + Math.PI / 2;
+      r.position.set(Math.cos(a) * 0.845, 0, Math.sin(a) * 0.845);
       lidGroup.add(r);
     }
 
-    // Wide sculpted 3D ribbon bow & metallic gold knob
+    // Wide sculpted ribbon bow sitting cleanly above lid
     const bowGroup = new THREE.Group();
-    bowGroup.position.y = 0.24;
+    bowGroup.position.y = 0.22;
     lidGroup.add(bowGroup);
 
     const bowMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(palette.bowHex),
-      roughness: 0.36,
-      metalness: 0.08,
+      roughness: 0.38,
+      metalness: 0.06,
     });
-    const leftLoop = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.11, 20, 44), bowMat);
-    leftLoop.position.set(-0.48, 0.12, 0);
-    leftLoop.scale.set(1.42, 0.68, 0.55);
-    leftLoop.rotation.z = 0.18;
-    bowGroup.add(leftLoop);
 
-    const rightLoop = leftLoop.clone();
-    rightLoop.position.x = 0.48;
-    rightLoop.rotation.z = -0.18;
-    bowGroup.add(rightLoop);
+    const makeBowLoop = (sign: number) => {
+      const curvePts = [
+        new THREE.Vector3(0, 0.02, 0),
+        new THREE.Vector3(sign * 0.36, 0.34, -0.02),
+        new THREE.Vector3(sign * 0.72, 0.28, 0.02),
+        new THREE.Vector3(sign * 0.64, 0.02, 0.0),
+        new THREE.Vector3(0, 0.02, 0),
+      ];
+      const bowCurve = new THREE.CatmullRomCurve3(curvePts, false);
+      const geo = new THREE.TubeGeometry(bowCurve, 40, 0.095, 16, false);
+      geo.scale(1, 1, 0.52);
+      return new THREE.Mesh(geo, bowMat);
+    };
+    bowGroup.add(makeBowLoop(-1));
+    bowGroup.add(makeBowLoop(1));
 
     const knobMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(palette.knobHex),
       roughness: 0.14,
-      metalness: 0.92,
+      metalness: 0.9,
     });
-    const knobMesh = new THREE.Mesh(new THREE.SphereGeometry(0.17, 32, 32), knobMat);
-    knobMesh.position.y = 0.05;
+    const knobMesh = new THREE.Mesh(new THREE.SphereGeometry(0.16, 36, 36), knobMat);
+    knobMesh.position.set(0, 0.08, 0.02);
     bowGroup.add(knobMesh);
 
-    // 3D floating notes container inside the jar cavity
+    // Soft cream 3D heart charm centered inside the jar
+    const heartShape = new THREE.Shape();
+    heartShape.moveTo(0, -0.26);
+    heartShape.bezierCurveTo(-0.42, 0.0, -0.44, 0.36, -0.18, 0.36);
+    heartShape.bezierCurveTo(-0.04, 0.36, 0, 0.22, 0, 0.2);
+    heartShape.bezierCurveTo(0, 0.22, 0.04, 0.36, 0.18, 0.36);
+    heartShape.bezierCurveTo(0.44, 0.36, 0.42, 0.0, 0, -0.26);
+    const heartGeo = new THREE.ExtrudeGeometry(heartShape, {
+      depth: 0.07,
+      bevelEnabled: true,
+      bevelThickness: 0.03,
+      bevelSize: 0.025,
+      bevelSegments: 4,
+    });
+    heartGeo.center();
+    const heartMesh = new THREE.Mesh(
+      heartGeo,
+      new THREE.MeshStandardMaterial({
+        color: 0xfff8f0,
+        roughness: 0.45,
+        metalness: 0.02,
+      })
+    );
+    heartMesh.position.set(0, -0.44, 0.22);
+    heartMesh.scale.setScalar(1.08);
+    heartMesh.renderOrder = 2;
+    jarPivot.add(heartMesh);
+
+    // 3D folded envelopes container inside the jar cavity
     const noteGroup = new THREE.Group();
     jarPivot.add(noteGroup);
 
@@ -372,7 +435,6 @@ export function TimeCapsuleJar({
       const existingIds = new Set(sceneRefs.current.bodies.map((b) => b.id));
       const targetIds = new Set(targetSlice.map((n) => n.id));
 
-      // Remove old
       sceneRefs.current.bodies = sceneRefs.current.bodies.filter((b) => {
         if (!targetIds.has(b.id)) {
           noteGroup.remove(b.mesh);
@@ -381,7 +443,6 @@ export function TimeCapsuleJar({
         return true;
       });
 
-      // Add new 3D folded envelopes
       targetSlice.forEach((n, idx) => {
         if (existingIds.has(n.id)) return;
         const rand = seededRandom(n.placement_seed || idx * 7919 + 42);
@@ -389,15 +450,15 @@ export function TimeCapsuleJar({
           CATEGORY_MAP[n.category as ContributionCategoryId] ?? CATEGORY_MAP.custom;
 
         const g = new THREE.Group();
-        const envGeo = new THREE.BoxGeometry(0.56, 0.38, 0.045);
+        const envGeo = new THREE.BoxGeometry(0.54, 0.36, 0.042);
         const envTex = createEnvelopeTexture(cat.paperColor, cat.paperAccent);
         const sideMat = new THREE.MeshStandardMaterial({
           color: new THREE.Color(cat.paperColor),
-          roughness: 0.7,
+          roughness: 0.68,
         });
         const faceMat = new THREE.MeshStandardMaterial({
           map: envTex,
-          roughness: 0.62,
+          roughness: 0.58,
           metalness: 0.02,
         });
         const envMesh = new THREE.Mesh(envGeo, [
@@ -411,46 +472,33 @@ export function TimeCapsuleJar({
         envMesh.renderOrder = 1;
         g.add(envMesh);
 
-        // Raised wax seal dot centered on the flap tip
-        const sealGeo = new THREE.CylinderGeometry(0.055, 0.062, 0.068, 20);
-        sealGeo.rotateX(Math.PI / 2);
-        const sealMat = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(cat.paperAccent),
-          roughness: 0.25,
-          metalness: 0.12,
-        });
-        const sealMesh = new THREE.Mesh(sealGeo, sealMat);
-        sealMesh.position.y = -0.02;
-        sealMesh.renderOrder = 2;
-        g.add(sealMesh);
-
         const angle = rand() * Math.PI * 2;
-        const rad = 0.16 + rand() * 0.42;
+        const rad = 0.14 + rand() * 0.42;
         const pos = new THREE.Vector3(
           Math.cos(angle) * rad,
-          -0.84 + rand() * 0.75,
-          Math.sin(angle) * rad
+          -0.8 + rand() * 0.55,
+          Math.sin(angle) * rad * 0.72
         );
         g.position.copy(pos);
-        g.rotation.set(rand() * 1.4, rand() * 3, rand() * 1.4);
+        g.rotation.set((rand() - 0.5) * 0.6, (rand() - 0.5) * 1.4, (rand() - 0.5) * 0.9);
         noteGroup.add(g);
 
         sceneRefs.current.bodies.push({
           id: n.id,
           mesh: g,
           pos,
-          vel: new THREE.Vector3((rand() - 0.5) * 0.03, 0.02, (rand() - 0.5) * 0.03),
-          rotVel: new THREE.Vector3((rand() - 0.5) * 0.04, (rand() - 0.5) * 0.04, (rand() - 0.5) * 0.04),
+          vel: new THREE.Vector3((rand() - 0.5) * 0.02, 0.015, (rand() - 0.5) * 0.02),
+          rotVel: new THREE.Vector3((rand() - 0.5) * 0.03, (rand() - 0.5) * 0.03, (rand() - 0.5) * 0.03),
         });
       });
     };
 
     sceneRefs.current = {
-      glassMat,
+      fresnelUniforms,
+      neckMat,
       lidMat,
       bowMat,
       knobMat,
-      ribMat,
       bowGroup,
       noteGroup,
       bodies: [],
@@ -458,15 +506,14 @@ export function TimeCapsuleJar({
     };
     syncNotes();
 
-    // Pointer drag → real 360° 3D spin + tumble shake impulse to interior notes
     const motion = {
       dragging: false,
       lastX: 0,
       lastY: 0,
-      vRotY: 0.004,
+      vRotY: 0,
       vRotX: 0,
-      rotX: 0.08,
-      rotY: -0.22,
+      rotX: 0.06,
+      rotY: 0,
     };
 
     const onDown = (e: PointerEvent) => {
@@ -486,17 +533,16 @@ export function TimeCapsuleJar({
       motion.vRotY = dx * 0.012;
       motion.vRotX = dy * 0.008;
       motion.rotY += motion.vRotY;
-      motion.rotX = Math.max(-0.55, Math.min(0.65, motion.rotX + motion.vRotX));
+      motion.rotX = Math.max(-0.45, Math.min(0.5, motion.rotX + motion.vRotX));
 
-      // Shake impulse transfers into every 3D note inside!
-      const shakePower = Math.min(0.14, Math.hypot(dx, dy) * 0.006);
+      const shakePower = Math.min(0.11, Math.hypot(dx, dy) * 0.005);
       for (const b of sceneRefs.current.bodies) {
-        b.vel.x += (dx * 0.0028) + (Math.random() - 0.5) * shakePower * 0.5;
-        b.vel.y += Math.abs(dy) * 0.002 + shakePower * 0.35;
-        b.vel.z += (Math.random() - 0.5) * shakePower * 0.7;
-        b.rotVel.x += (Math.random() - 0.5) * 0.14;
-        b.rotVel.y += dx * 0.008;
-        b.rotVel.z += (Math.random() - 0.5) * 0.14;
+        b.vel.x += dx * 0.0022 + (Math.random() - 0.5) * shakePower * 0.4;
+        b.vel.y += Math.abs(dy) * 0.0018 + shakePower * 0.3;
+        b.vel.z += (Math.random() - 0.5) * shakePower * 0.5;
+        b.rotVel.x += (Math.random() - 0.5) * 0.1;
+        b.rotVel.y += dx * 0.006;
+        b.rotVel.z += (Math.random() - 0.5) * 0.1;
       }
     };
 
@@ -509,7 +555,6 @@ export function TimeCapsuleJar({
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
 
-    // Responsive resizing
     const ro = new ResizeObserver(() => {
       const w = el.clientWidth || 380;
       const h = el.clientHeight || 420;
@@ -519,7 +564,6 @@ export function TimeCapsuleJar({
     });
     ro.observe(el);
 
-    // Animation & 3D note physics loop
     let rafId = 0;
     let lidLift = 0;
     const animate = () => {
@@ -528,50 +572,44 @@ export function TimeCapsuleJar({
       if (!motion.dragging) {
         motion.rotY += motion.vRotY;
         motion.rotX += motion.vRotX;
-        motion.vRotY *= 0.94;
+        motion.vRotY *= 0.92;
         motion.vRotX *= 0.92;
-        if (!prefersReducedMotion) {
-          motion.rotY += 0.0025;
-        }
-        motion.rotX += (0.08 - motion.rotX) * 0.03;
+        motion.rotX += (0.06 - motion.rotX) * 0.04;
       }
 
       jarPivot.rotation.y = motion.rotY;
       jarPivot.rotation.x = motion.rotX;
 
-      // Animate lid open/close & bow toggle
       const targetLid = lidOpenRef.current ? 1.15 : 0;
       lidLift += (targetLid - lidLift) * 0.08;
-      lidGroup.position.y = 1.24 + lidLift;
+      lidGroup.position.y = 1.2 + lidLift;
       lidGroup.rotation.z = -lidLift * 0.35;
       bowGroup.visible = showBowRef.current;
 
-      // 3D gravity + spherical-cylinder bounce for every note inside
       for (const b of sceneRefs.current.bodies) {
-        b.vel.y -= 0.0048; // gravity
-        b.vel.multiplyScalar(0.96);
-        b.rotVel.multiplyScalar(0.95);
+        b.vel.y -= 0.0042;
+        b.vel.multiplyScalar(0.95);
+        b.rotVel.multiplyScalar(0.94);
         b.pos.add(b.vel);
 
-        // Strict inner containment (accounts for envelope half-diagonal so corners never poke out!)
-        const maxR = b.pos.y < -0.65 ? 0.56 : 0.74;
+        const maxR = b.pos.y < -0.58 ? 0.54 : 0.72;
         const r = Math.hypot(b.pos.x, b.pos.z);
         if (r > maxR) {
           const s = maxR / r;
           b.pos.x *= s;
           b.pos.z *= s;
-          b.vel.x *= -0.5;
-          b.vel.z *= -0.5;
+          b.vel.x *= -0.48;
+          b.vel.z *= -0.48;
         }
-        if (b.pos.y < -0.92) {
-          b.pos.y = -0.92;
-          b.vel.y *= -0.32;
-          b.vel.x *= 0.84;
-          b.vel.z *= 0.84;
+        if (b.pos.y < -0.84) {
+          b.pos.y = -0.84;
+          b.vel.y *= -0.3;
+          b.vel.x *= 0.82;
+          b.vel.z *= 0.82;
           b.rotVel.multiplyScalar(0.75);
         }
-        if (b.pos.y > 0.36) {
-          b.pos.y = 0.36;
+        if (b.pos.y > 0.32) {
+          b.pos.y = 0.32;
           b.vel.y *= -0.4;
         }
 
@@ -597,17 +635,18 @@ export function TimeCapsuleJar({
     };
   }, [interactive3D, prefersReducedMotion]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Smooth live material color updates when palette changes
   useEffect(() => {
     const s = sceneRefs.current;
-    if (s.glassMat) s.glassMat.color.set(palette.glassMid);
-    if (s.ribMat) s.ribMat.color.set(palette.glassStart);
+    if (s.fresnelUniforms) {
+      s.fresnelUniforms.uColorCenter.value.set(palette.glassMid);
+      s.fresnelUniforms.uColorRim.value.set(palette.glassEnd);
+    }
+    if (s.neckMat) s.neckMat.color.set(palette.glassEnd);
     if (s.lidMat) s.lidMat.color.set(palette.lidHex);
     if (s.bowMat) s.bowMat.color.set(palette.bowHex);
     if (s.knobMat) s.knobMat.color.set(palette.knobHex);
   }, [palette]);
 
-  // Sync notes dynamically when new notes drop in
   useEffect(() => {
     sceneRefs.current.syncNotes?.();
   }, [notes]);
@@ -623,14 +662,17 @@ export function TimeCapsuleJar({
     <div className={cn("relative mx-auto flex flex-col items-center select-none", className)}>
       <div className={cn("relative max-w-full cursor-grab active:cursor-grabbing", sizeClass)}>
         {webglFailed ? (
-          <div className="w-full h-full flex items-center justify-center rounded-full border-2 border-[#0E0E0E] bg-white/60 text-sm font-bold text-[#0E0E0E]">
+          <div className="w-full h-full flex items-center justify-center rounded-full border-2 border-[#1F2A44] bg-white/60 text-sm font-bold text-[#1F2A44]">
             {label} Time Jar
           </div>
         ) : (
-          <div ref={containerRef} className="w-full h-full" aria-label={`3D time capsule jar with ${notes.length} notes`} />
+          <div
+            ref={containerRef}
+            className="w-full h-full"
+            aria-label={`3D time capsule jar with ${notes.length} notes`}
+          />
         )}
 
-        {/* Crisp high-contrast physical gift tag */}
         {tagTitle && (
           <div className="absolute bottom-5 -right-1 sm:-right-4 z-10 rotate-[3deg] bg-[#F7EBD8] border-2 border-[#1F2A44] rounded-[16px] px-3.5 py-2.5 shadow-[4px_4px_0_#1F2A44] max-w-[190px] pointer-events-none">
             <p className="text-xs font-extrabold uppercase tracking-tight text-[#1F2A44] truncate">
@@ -651,7 +693,7 @@ export function TimeCapsuleJar({
       </div>
 
       {showCountTag && (
-        <p className="mt-5 text-xs font-bold uppercase tracking-[0.08em] text-[#0E0E0E]/85 text-center tabular-nums-expressive">
+        <p className="mt-4 text-xs font-bold uppercase tracking-[0.08em] text-[#1F2A44]/85 text-center tabular-nums-expressive">
           Drag to spin · {notes.length} {notes.length === 1 ? "note" : "notes"}
         </p>
       )}
