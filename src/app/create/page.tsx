@@ -421,7 +421,7 @@ export default function CreateCapsulePage() {
                     value={recipient}
                     onChange={(e) => setRecipient(e.target.value)}
                     placeholder="e.g., College Barkada"
-                    className="w-full min-h-[48px] px-4 rounded-[14px] border border-forest/15 bg-white text-sm text-forest focus:border-forest outline-none"
+                    className="w-full min-h-[48px] px-4 rounded-[14px] border-2 border-[#1F2A44]/20 bg-[#FFFDF8] text-sm font-medium text-[#1F2A44] placeholder:text-[#1F2A44]/40 transition-shadow"
                   />
                 </div>
                 </div>
@@ -553,7 +553,7 @@ export default function CreateCapsulePage() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g., Barkada’s 2027 Jar"
-                    className="w-full min-h-[46px] px-4 rounded-[14px] border border-forest/15 text-sm font-medium text-forest outline-none focus:border-forest"
+                    className="w-full min-h-[46px] px-4 rounded-[14px] border-2 border-[#1F2A44]/20 bg-[#FFFDF8] text-sm font-medium text-[#1F2A44] placeholder:text-[#1F2A44]/40 transition-shadow"
                   />
                 </div>
 
@@ -567,7 +567,7 @@ export default function CreateCapsulePage() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Shown under the Jar’s name to everyone you invite."
-                    className="w-full p-3.5 rounded-[14px] border border-forest/15 text-sm text-forest outline-none focus:border-forest resize-none"
+                    className="w-full p-3.5 rounded-[14px] border-2 border-[#1F2A44]/20 bg-[#FFFDF8] text-sm font-medium text-[#1F2A44] placeholder:text-[#1F2A44]/40 resize-none transition-shadow"
                   />
                 </div>
 
