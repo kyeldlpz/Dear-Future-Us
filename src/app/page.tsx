@@ -13,12 +13,12 @@ import {
 import { CONTRIBUTION_CATEGORIES } from "@/lib/constants";
 
 const INITIAL_DEMO_NOTES: JarNoteItem[] = [
-  { id: "d1", category: "resolutions", placement_seed: 10123 },
-  { id: "d2", category: "future_self", placement_seed: 20481 },
-  { id: "d3", category: "career", placement_seed: 33912 },
-  { id: "d4", category: "delulu", placement_seed: 44107 },
-  { id: "d5", category: "predictions", placement_seed: 51209 },
-  { id: "d6", category: "barkada_message", placement_seed: 67813 },
+  { id: "d1", category: "resolutions", placement_seed: 10123, label: "Resolutions" },
+  { id: "d2", category: "future_self", placement_seed: 20481, label: "Future Self" },
+  { id: "d3", category: "career", placement_seed: 33912, label: "Career Claim" },
+  { id: "d4", category: "delulu", placement_seed: 44107, label: "Delulu Dream" },
+  { id: "d5", category: "predictions", placement_seed: 51209, label: "2027 Bet" },
+  { id: "d6", category: "barkada_message", placement_seed: 67813, label: "For Barkada" },
 ];
 
 export default function HomePage() {

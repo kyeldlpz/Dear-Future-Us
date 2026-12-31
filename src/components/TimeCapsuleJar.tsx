@@ -83,51 +83,78 @@ export function getJarPalette(id?: string): JarPalette {
   return JAR_PALETTES.find((p) => p.id === id) ?? JAR_PALETTES[0]!;
 }
 
-function createEnvelopeTexture(paperHex: string, sealHex: string): THREE.CanvasTexture {
+const TICKET_STYLES = [
+  { bg: "#F2D35B", ink: "#1F2A44", stripe: "#C8322B" }, // Pool Noodle
+  { bg: "#F08C83", ink: "#1F2A44", stripe: "#F7EBD8" }, // Wet Towel
+  { bg: "#2A7F9E", ink: "#F7EBD8", stripe: "#F2D35B" }, // Cabana Stripe
+  { bg: "#C8322B", ink: "#F7EBD8", stripe: "#F2D35B" }, // Lifeguard Chair
+  { bg: "#F7EBD8", ink: "#1F2A44", stripe: "#2A7F9E" }, // Sunscreen
+  { bg: "#85CED1", ink: "#1F2A44", stripe: "#1F2A44" }, // Hotel Pool
+];
+
+function createTicketTexture(
+  label: string,
+  styleIndex: number
+): THREE.CanvasTexture {
+  const style = TICKET_STYLES[styleIndex % TICKET_STYLES.length]!;
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
+  canvas.width = 320;
   canvas.height = 176;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = paperHex;
-  ctx.fillRect(0, 0, 256, 176);
+  ctx.clearRect(0, 0, 320, 176);
 
-  // Subtle bottom side fold shadows
-  ctx.strokeStyle = "rgba(31, 42, 68, 0.14)";
-  ctx.lineWidth = 3;
+  // Vintage ticket shape with scalloped notches on both ends
+  ctx.fillStyle = style.bg;
   ctx.beginPath();
-  ctx.moveTo(0, 176);
-  ctx.lineTo(128, 86);
-  ctx.lineTo(256, 176);
-  ctx.stroke();
-
-  // Top triangular flap
-  ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(128, 98);
-  ctx.lineTo(256, 0);
-  ctx.closePath();
+  ctx.roundRect(6, 6, 308, 164, 12);
   ctx.fill();
 
-  ctx.strokeStyle = "rgba(31, 42, 68, 0.18)";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(128, 98);
-  ctx.lineTo(256, 0);
-  ctx.stroke();
+  // Outer ink border
+  ctx.strokeStyle = style.ink;
+  ctx.globalAlpha = 0.28;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(20, 18, 280, 140);
+  ctx.globalAlpha = 1;
 
-  // Cute tiny heart wax seal centered at flap tip
-  ctx.fillStyle = sealHex;
+  // Vertical perforated stub lines on left & right
+  ctx.strokeStyle = style.ink;
+  ctx.globalAlpha = 0.45;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([7, 7]);
   ctx.beginPath();
-  ctx.arc(120, 94, 10, 0, Math.PI * 2);
-  ctx.arc(136, 94, 10, 0, Math.PI * 2);
-  ctx.moveTo(111, 98);
-  ctx.lineTo(128, 118);
-  ctx.lineTo(145, 98);
-  ctx.closePath();
+  ctx.moveTo(42, 14);
+  ctx.lineTo(42, 162);
+  ctx.moveTo(278, 14);
+  ctx.lineTo(278, 162);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+
+  // Small accent top bar stripe
+  ctx.fillStyle = style.stripe;
+  ctx.fillRect(54, 26, 212, 8);
+
+  // Punch-out side semicircles
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.beginPath();
+  ctx.arc(6, 88, 20, 0, Math.PI * 2);
+  ctx.arc(314, 88, 20, 0, Math.PI * 2);
   ctx.fill();
+  ctx.globalCompositeOperation = "source-over";
+
+  // Bold legible printed title / name
+  ctx.fillStyle = style.ink;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const cleanText = label.trim().slice(0, 22) || "2027 NOTE";
+  ctx.font = "800 30px system-ui, -apple-system, sans-serif";
+  ctx.fillText(cleanText, 160, 86, 214);
+
+  // Small bottom ticket stamp
+  ctx.globalAlpha = 0.72;
+  ctx.font = "700 16px system-ui, -apple-system, sans-serif";
+  ctx.fillText("ADMIT 2027 ★", 160, 130);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -421,9 +448,7 @@ export function TimeCapsuleJar({
         metalness: 0.02,
       })
     );
-    heartMesh.position.set(0, -0.44, 0.22);
-    heartMesh.scale.setScalar(1.08);
-    heartMesh.renderOrder = 2;
+    heartMesh.visible = false; // Hidden so vibrant labeled tickets shine clearly!
     jarPivot.add(heartMesh);
 
     // 3D folded envelopes container inside the jar cavity
@@ -450,18 +475,20 @@ export function TimeCapsuleJar({
           CATEGORY_MAP[n.category as ContributionCategoryId] ?? CATEGORY_MAP.custom;
 
         const g = new THREE.Group();
-        const envGeo = new THREE.BoxGeometry(0.54, 0.36, 0.042);
-        const envTex = createEnvelopeTexture(cat.paperColor, cat.paperAccent);
+        const ticketStyle = TICKET_STYLES[idx % TICKET_STYLES.length]!;
+        const ticketText = n.label || cat.shortLabel;
+        const envGeo = new THREE.BoxGeometry(0.76, 0.42, 0.042);
+        const ticketTex = createTicketTexture(ticketText, idx);
         const sideMat = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(cat.paperColor),
-          roughness: 0.68,
+          color: new THREE.Color(ticketStyle.bg),
+          roughness: 0.65,
         });
         const faceMat = new THREE.MeshStandardMaterial({
-          map: envTex,
-          roughness: 0.58,
+          map: ticketTex,
+          roughness: 0.52,
           metalness: 0.02,
         });
-        const envMesh = new THREE.Mesh(envGeo, [
+        const ticketMesh = new THREE.Mesh(envGeo, [
           sideMat,
           sideMat,
           sideMat,
@@ -469,8 +496,8 @@ export function TimeCapsuleJar({
           faceMat,
           faceMat,
         ]);
-        envMesh.renderOrder = 1;
-        g.add(envMesh);
+        ticketMesh.renderOrder = 1;
+        g.add(ticketMesh);
 
         const angle = rand() * Math.PI * 2;
         const rad = 0.14 + rand() * 0.42;
@@ -592,7 +619,7 @@ export function TimeCapsuleJar({
         b.rotVel.multiplyScalar(0.94);
         b.pos.add(b.vel);
 
-        const maxR = b.pos.y < -0.58 ? 0.54 : 0.72;
+        const maxR = b.pos.y < -0.55 ? 0.5 : 0.66;
         const r = Math.hypot(b.pos.x, b.pos.z);
         if (r > maxR) {
           const s = maxR / r;
