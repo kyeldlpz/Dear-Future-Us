@@ -253,21 +253,21 @@ export function TimeCapsuleJar({
     jarPivot.rotation.set(0.06, 0, 0);
     scene.add(jarPivot);
 
-    // Buttery-smooth SplineCurve glass candy-jar silhouette (80 segments = ZERO jagged edges!)
+    // Classic tall mason / keepsake glass jar silhouette (straight vertical walls + rounded shoulders!)
     const controlPoints = [
-      new THREE.Vector2(0.0, -1.32),
-      new THREE.Vector2(0.58, -1.32),
-      new THREE.Vector2(0.95, -1.2),
-      new THREE.Vector2(1.22, -0.88),
-      new THREE.Vector2(1.32, -0.4),
-      new THREE.Vector2(1.29, 0.12),
-      new THREE.Vector2(1.16, 0.56),
-      new THREE.Vector2(0.92, 0.82),
-      new THREE.Vector2(0.68, 0.92),
-      new THREE.Vector2(0.66, 1.12),
+      new THREE.Vector2(0.0, -1.42),
+      new THREE.Vector2(0.76, -1.42),
+      new THREE.Vector2(1.06, -1.32),
+      new THREE.Vector2(1.16, -0.96),
+      new THREE.Vector2(1.18, -0.35),
+      new THREE.Vector2(1.18, 0.34),
+      new THREE.Vector2(1.08, 0.72),
+      new THREE.Vector2(0.84, 0.96),
+      new THREE.Vector2(0.78, 1.12),
+      new THREE.Vector2(0.82, 1.18),
     ];
     const curve = new THREE.SplineCurve(controlPoints);
-    const smoothPoints = curve.getPoints(64);
+    const smoothPoints = curve.getPoints(72);
     const bodyGeo = new THREE.LatheGeometry(smoothPoints, 80);
 
     // Thick-glass Fresnel rim shader (gives that unmistakable rounded glass jar depth!)
@@ -330,35 +330,35 @@ export function TimeCapsuleJar({
     neckCollar.renderOrder = 3;
     jarPivot.add(neckCollar);
 
-    // Sleek wide ribbed lid
+    // Sleek wide brushed metallic/ribbed lid sitting flush on jar shoulder
     const lidGroup = new THREE.Group();
-    lidGroup.position.y = 1.2;
+    lidGroup.position.y = 1.24;
     jarPivot.add(lidGroup);
 
     const lidMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(palette.lidHex),
-      roughness: 0.28,
-      metalness: 0.18,
+      color: new THREE.Color(palette.knobHex),
+      roughness: 0.24,
+      metalness: 0.78,
     });
     const capMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.84, 0.84, 0.38, 64),
+      new THREE.CylinderGeometry(0.92, 0.92, 0.34, 64),
       lidMat
     );
     lidGroup.add(capMesh);
 
     const capRim = new THREE.Mesh(
-      new THREE.TorusGeometry(0.84, 0.035, 16, 64),
+      new THREE.TorusGeometry(0.92, 0.032, 16, 64),
       lidMat
     );
     capRim.rotation.x = Math.PI / 2;
-    capRim.position.y = 0.18;
+    capRim.position.y = 0.16;
     lidGroup.add(capRim);
 
-    const capRibGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.34, 8);
-    for (let i = 0; i < 40; i++) {
-      const a = (i / 40) * Math.PI * 2;
+    const capRibGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.3, 8);
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
       const r = new THREE.Mesh(capRibGeo, lidMat);
-      r.position.set(Math.cos(a) * 0.845, 0, Math.sin(a) * 0.845);
+      r.position.set(Math.cos(a) * 0.925, 0, Math.sin(a) * 0.925);
       lidGroup.add(r);
     }
 
@@ -642,7 +642,7 @@ export function TimeCapsuleJar({
       s.fresnelUniforms.uColorRim.value.set(palette.glassEnd);
     }
     if (s.neckMat) s.neckMat.color.set(palette.glassEnd);
-    if (s.lidMat) s.lidMat.color.set(palette.lidHex);
+    if (s.lidMat) s.lidMat.color.set(palette.knobHex);
     if (s.bowMat) s.bowMat.color.set(palette.bowHex);
     if (s.knobMat) s.knobMat.color.set(palette.knobHex);
   }, [palette]);

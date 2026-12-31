@@ -131,17 +131,34 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* FINAL CTA */}
-        <section className="mx-auto max-w-5xl px-4 sm:px-6 py-20 text-center space-y-6">
-          <h2 className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.04em] text-[#1F2A44]">
+        {/* FINAL CTA — Tactile glossy pill button inspired by reference */}
+        <section className="mx-auto max-w-3xl px-4 sm:px-6 py-20 text-center space-y-6">
+          <h2 className="font-display text-4xl sm:text-5xl font-bold tracking-[-0.04em] text-[#1F2A44]">
             READY TO SEAL 2027?
           </h2>
           <Link
             href="/create"
-            className="inline-flex items-center gap-2 px-10 py-4 min-h-[56px] bg-[#C8322B] text-[#F7EBD8] border-2 border-[#1F2A44] rounded-full text-sm font-extrabold uppercase tracking-[0.08em] shadow-[4px_4px_0_#1F2A44] hover:bg-[#1F2A44] hover:text-[#F2D35B] transition-colors"
+            className="group relative mx-auto flex items-center justify-between gap-4 max-w-xl w-full pl-5 pr-4 py-4 sm:py-5 rounded-[28px] border-2 border-[#1F2A44] text-left shadow-[0_12px_28px_rgba(31,42,68,0.18)] hover:-translate-y-0.5 transition-all"
+            style={{
+              background: "linear-gradient(135deg, #F8ACA3 0%, #F08C83 55%, #C8322B 100%)",
+            }}
           >
-            Create Your Jar
-            <ArrowRight className="w-4 h-4" />
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="w-12 h-14 sm:w-14 sm:h-16 rounded-[18px] bg-white/30 backdrop-blur-sm border border-white/60 flex items-center justify-center shrink-0 shadow-inner">
+                <span className="text-2xl leading-none text-white drop-shadow-sm">♥</span>
+              </div>
+              <div className="min-w-0">
+                <p className="font-display text-2xl sm:text-3xl font-bold text-[#1F2A44] leading-tight">
+                  Create a Jar
+                </p>
+                <p className="text-xs sm:text-sm font-medium text-[#1F2A44]/85 truncate">
+                  Free, and ready to share in a minute.
+                </p>
+              </div>
+            </div>
+            <span className="w-11 h-11 rounded-full bg-white/55 border border-white/80 inline-flex items-center justify-center text-[#1F2A44] shrink-0 group-hover:translate-x-0.5 transition-transform">
+              <ArrowRight className="w-5 h-5" />
+            </span>
           </Link>
         </section>
       </main>
