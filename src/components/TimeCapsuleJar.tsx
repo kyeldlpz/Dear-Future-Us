@@ -83,20 +83,28 @@ export function getJarPalette(id?: string): JarPalette {
   return JAR_PALETTES.find((p) => p.id === id) ?? JAR_PALETTES[0]!;
 }
 
-const TICKET_STYLES = [
-  { bg: "#F2D35B", ink: "#1F2A44", stripe: "#C8322B" }, // Pool Noodle
-  { bg: "#F08C83", ink: "#1F2A44", stripe: "#F7EBD8" }, // Wet Towel
-  { bg: "#2A7F9E", ink: "#F7EBD8", stripe: "#F2D35B" }, // Cabana Stripe
-  { bg: "#C8322B", ink: "#F7EBD8", stripe: "#F2D35B" }, // Lifeguard Chair
-  { bg: "#F7EBD8", ink: "#1F2A44", stripe: "#2A7F9E" }, // Sunscreen
-  { bg: "#85CED1", ink: "#1F2A44", stripe: "#1F2A44" }, // Hotel Pool
-];
+const CATEGORY_TICKET_STYLES: Record<string, { bg: string; ink: string; stripe: string }> = {
+  resolutions:     { bg: "#F7EBD8", ink: "#1F2A44", stripe: "#C8322B" }, // 31 Calendar: cream + red top bar
+  future_self:     { bg: "#F08C83", ink: "#1F2A44", stripe: "#C8322B" }, // Heart Envelope: coral + crimson
+  career:          { bg: "#2A7F9E", ink: "#F7EBD8", stripe: "#F2D35B" }, // Rocket: deep teal + gold
+  financial:       { bg: "#F2D35B", ink: "#1F2A44", stripe: "#1F2A44" }, // ₱ Coin: sunny gold + navy
+  delulu:          { bg: "#EBA7C0", ink: "#1F2A44", stripe: "#F2D35B" }, // Ringed Planet: pink + gold
+  predictions:     { bg: "#85CED1", ink: "#1F2A44", stripe: "#1F2A44" }, // Crystal Ball: aqua + navy
+  barkada_message: { bg: "#C8322B", ink: "#F7EBD8", stripe: "#F2D35B" }, // Speech Bubble: bold red + gold
+  personal_growth: { bg: "#4F9D8B", ink: "#FFFDF8", stripe: "#F08C83" }, // Sprout: sea-green + coral pot
+  photos_memories: { bg: "#FFFFFF", ink: "#1F2A44", stripe: "#2A7F9E" }, // Polaroid: crisp white + teal
+  custom:          { bg: "#CFE8E2", ink: "#1F2A44", stripe: "#2A7F9E" }, // Lined Note: seafoam + teal
+};
+
+function getTicketStyle(category: string) {
+  return CATEGORY_TICKET_STYLES[category] ?? CATEGORY_TICKET_STYLES.custom!;
+}
 
 function createTicketTexture(
   label: string,
-  styleIndex: number
+  category: string
 ): THREE.CanvasTexture {
-  const style = TICKET_STYLES[styleIndex % TICKET_STYLES.length]!;
+  const style = getTicketStyle(category);
   const canvas = document.createElement("canvas");
   canvas.width = 320;
   canvas.height = 176;
@@ -529,10 +537,10 @@ export function TimeCapsuleJar({
           CATEGORY_MAP[n.category as ContributionCategoryId] ?? CATEGORY_MAP.custom;
 
         const g = new THREE.Group();
-        const ticketStyle = TICKET_STYLES[idx % TICKET_STYLES.length]!;
+        const ticketStyle = getTicketStyle(n.category);
         const ticketText = n.label || cat.shortLabel;
         const envGeo = new THREE.BoxGeometry(0.76, 0.42, 0.042);
-        const ticketTex = createTicketTexture(ticketText, idx);
+        const ticketTex = createTicketTexture(ticketText, n.category);
         const sideMat = new THREE.MeshStandardMaterial({
           color: new THREE.Color(ticketStyle.bg),
           roughness: 0.65,
