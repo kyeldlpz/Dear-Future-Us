@@ -36,7 +36,8 @@ export function hashStringToSeed(input: string): number {
     h ^= input.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
-  return h >>> 0;
+  // Keep within signed 32-bit PostgreSQL `integer` range [0, 2,147,483,647]
+  return h & 0x7fffffff;
 }
 
 export function formatInTimezone(

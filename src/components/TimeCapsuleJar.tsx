@@ -187,6 +187,7 @@ interface TimeCapsuleJarProps {
   jarTheme?: string;
   lidOpen?: boolean;
   introSequence?: boolean;
+  sealSequence?: boolean;
   droppingNoteCategory?: ContributionCategoryId | string | null;
   onNoteClick?: (note: JarNoteItem) => void;
   size?: "sm" | "md" | "lg";
@@ -219,6 +220,7 @@ export function TimeCapsuleJar({
   jarTheme = "heirloom-apothecary",
   lidOpen = false,
   introSequence = false,
+  sealSequence = false,
   onNoteClick,
   size = "lg",
   className,
@@ -608,26 +610,29 @@ export function TimeCapsuleJar({
           zLayer
         );
         const isInitialIntro = introSequence && !prefersReducedMotion && existingIds.size === 0;
-        const pos = isInitialIntro
-          ? new THREE.Vector3(targetPos.x * 0.5, 3.0, zLayer)
-          : new THREE.Vector3(targetPos.x * 0.5, existingIds.size > 0 ? 1.55 : targetPos.y, zLayer);
+        const isSealDrop = sealSequence && !prefersReducedMotion;
+        const pos = isSealDrop
+          ? new THREE.Vector3(0, 3.05, 0)
+          : isInitialIntro
+            ? new THREE.Vector3(targetPos.x * 0.5, 3.0, zLayer)
+            : new THREE.Vector3(targetPos.x * 0.5, existingIds.size > 0 ? 1.55 : targetPos.y, zLayer);
 
         g.position.copy(pos);
-        g.visible = !isInitialIntro;
+        g.visible = !isInitialIntro && !isSealDrop;
         // Flat shadowbox-style tilt facing forward so every ticket reads crisply
-        g.rotation.set(0, 0, (rand() - 0.5) * 0.38);
+        g.rotation.set(0, 0, isSealDrop ? -0.18 : (rand() - 0.5) * 0.38);
         noteGroup.add(g);
 
         sceneRefs.current.bodies.push({
           id: n.id,
           mesh: g,
           pos,
-          targetPos,
+          targetPos: isSealDrop ? new THREE.Vector3(0, -0.35, 0) : targetPos,
           vel: new THREE.Vector3(0, existingIds.size > 0 ? -0.05 : 0, 0),
-          rotVel: new THREE.Vector3(0, 0, (rand() - 0.5) * 0.015),
-          entryDelay: isInitialIntro ? 0.45 + idx * 0.045 : 0,
-          entered: !isInitialIntro,
-          settled: !isInitialIntro && existingIds.size === 0,
+          rotVel: new THREE.Vector3(0, 0, isSealDrop ? 0.012 : (rand() - 0.5) * 0.015),
+          entryDelay: isSealDrop ? 0.58 + idx * 0.14 : isInitialIntro ? 0.45 + idx * 0.045 : 0,
+          entered: !isInitialIntro && !isSealDrop,
+          settled: !isInitialIntro && !isSealDrop && existingIds.size === 0,
         });
       });
     };
@@ -725,6 +730,7 @@ export function TimeCapsuleJar({
 
     let rafId = 0;
     const playIntro = introSequence && !prefersReducedMotion;
+    const playSeal = sealSequence && !prefersReducedMotion;
     let lidLift = playIntro ? 1.55 : 0;
     // Start intro clock on the FIRST actually rendered frame (after mobile shader/PMREM compile!)
     let startTime: number | null = null;
@@ -739,7 +745,7 @@ export function TimeCapsuleJar({
       const dt = Math.min(2.0, Math.max(0.5, (now - lastFrameTime) / 16.667));
       lastFrameTime = now;
 
-      // Beat 1: Smooth jar drop-in from above with ease-out cubic settling
+      // Beat 1: Smooth jar drop-in from above with ease-out cubic settling (introSequence only)
       if (playIntro && elapsed < 0.75) {
         const t = Math.min(1, elapsed / 0.75);
         const easeOut = 1 - Math.pow(1 - t, 3);
@@ -760,13 +766,17 @@ export function TimeCapsuleJar({
       jarPivot.rotation.y = motion.rotY;
       jarPivot.rotation.x = motion.rotX;
 
-      // Beat 3: After tickets have entered, lid smoothly closes & settles shut
+      // Lid choreography:
+      // - sealSequence: starts closed → opens (0.12s–1.65s) while ticket drops in → closes tight!
+      // - introSequence: starts open → closes after tickets finish cascading in
       const ticketsDoneTime = 0.45 + Math.min(notesRef.current.length, 36) * 0.045 + 0.65;
       const introLidOpen = playIntro && elapsed < ticketsDoneTime;
-      const targetLid = lidOpenRef.current || introLidOpen ? 1.38 : 0;
-      lidLift += (targetLid - lidLift) * Math.min(1, 0.075 * dt);
+      const sealLidOpen = playSeal && elapsed >= 0.1 && elapsed < 1.65;
+      const targetLid = lidOpenRef.current || introLidOpen || sealLidOpen ? 1.48 : 0;
+      lidLift += (targetLid - lidLift) * Math.min(1, (playSeal ? 0.11 : 0.075) * dt);
       lidGroup.position.y = 1.24 + lidLift;
-      lidGroup.rotation.z = lidOpenRef.current ? -lidLift * 0.35 : -lidLift * 0.06;
+      lidGroup.rotation.z =
+        lidOpenRef.current || sealLidOpen ? -lidLift * 0.28 : -lidLift * 0.06;
       bowGroup.visible = showBowRef.current;
 
       const clampInsideJar = (b: NoteBody3D) => {

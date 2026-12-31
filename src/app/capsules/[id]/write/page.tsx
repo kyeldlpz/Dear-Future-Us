@@ -318,8 +318,20 @@ export default function WriteContributionPage() {
       return;
     }
 
+    const sealStartedAt = Date.now();
     setStep("sealing");
-    setUploadStatus("Sealing your note…");
+    setUploadStatus("Opening the jar…");
+
+    const phaseTimer1 = window.setTimeout(() => {
+      setUploadStatus((cur) =>
+        cur === "Opening the jar…" ? "Dropping your ticket inside…" : cur
+      );
+    }, 650);
+    const phaseTimer2 = window.setTimeout(() => {
+      setUploadStatus((cur) =>
+        cur === "Dropping your ticket inside…" ? "Closing & sealing the lid…" : cur
+      );
+    }, 1650);
 
     const res = await fetch(`/api/capsules/${params.id}/contributions`, {
       method: "POST",
@@ -338,12 +350,16 @@ export default function WriteContributionPage() {
     });
 
     if (res.status === 401) {
+      window.clearTimeout(phaseTimer1);
+      window.clearTimeout(phaseTimer2);
       router.push(`/auth?next=${encodeURIComponent(`/capsules/${params.id}/write`)}`);
       return;
     }
 
     const json = await res.json();
     if (!res.ok) {
+      window.clearTimeout(phaseTimer1);
+      window.clearTimeout(phaseTimer2);
       setSubmitError(json.error || "Could not seal note.");
       setStep("preview");
       return;
@@ -373,6 +389,8 @@ export default function WriteContributionPage() {
         );
       }
     } catch (err) {
+      window.clearTimeout(phaseTimer1);
+      window.clearTimeout(phaseTimer2);
       setUploadStatus(null);
       setSubmitError(
         err instanceof Error
@@ -383,10 +401,15 @@ export default function WriteContributionPage() {
       return;
     }
 
+    // Wait so the full open → ticket drop → lid close animation finishes visibly
+    const minDurationMs = prefersReducedMotion ? 200 : 2850;
+    const remainingMs = Math.max(0, minDurationMs - (Date.now() - sealStartedAt));
     window.setTimeout(() => {
+      window.clearTimeout(phaseTimer1);
+      window.clearTimeout(phaseTimer2);
       setUploadStatus(null);
       setStep("done");
-    }, prefersReducedMotion ? 100 : 900);
+    }, remainingMs);
   };
 
   const writeAnother = () => {
@@ -838,7 +861,7 @@ export default function WriteContributionPage() {
             <TimeCapsuleJar
               notes={[{ id: "s1", category: categoryId, placement_seed: 123, label: category.shortLabel }]}
               size="md"
-              introSequence
+              sealSequence
             />
           </div>
         )}
