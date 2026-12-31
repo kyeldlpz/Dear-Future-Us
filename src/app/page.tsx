@@ -33,9 +33,6 @@ export default function HomePage() {
             <div className="lg:col-span-5 order-2">
               <div className="bg-[#F7EBD8] border-2 border-[#1F2A44] rounded-[28px] p-7 sm:p-9 shadow-[6px_6px_0_#1F2A44] space-y-6">
                 <div className="border-b-2 border-[#1F2A44] pb-4 space-y-1.5">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#2A7F9E]">
-                    Collaborative Time Capsule
-                  </p>
                   <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[0.98] text-[#1F2A44]">
                     DEAR FUTURE US
                   </h1>
