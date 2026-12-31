@@ -499,15 +499,20 @@ export function TimeCapsuleJar({
         ticketMesh.renderOrder = 1;
         g.add(ticketMesh);
 
-        const angle = rand() * Math.PI * 2;
-        const rad = 0.14 + rand() * 0.42;
+        const col = idx % 3;
+        const row = Math.floor(idx / 3);
         const pos = new THREE.Vector3(
-          Math.cos(angle) * rad,
-          -0.8 + rand() * 0.55,
-          Math.sin(angle) * rad * 0.72
+          (col - 1) * 0.44 + (rand() - 0.5) * 0.14,
+          -0.78 + row * 0.46 + (rand() - 0.5) * 0.12,
+          (rand() - 0.5) * 0.36
         );
         g.position.copy(pos);
-        g.rotation.set((rand() - 0.5) * 0.6, (rand() - 0.5) * 1.4, (rand() - 0.5) * 0.9);
+        // Keep tickets mostly upright & facing forward so labels stay legible
+        g.rotation.set(
+          (rand() - 0.5) * 0.25,
+          (rand() - 0.5) * 0.45,
+          (rand() - 0.5) * 0.48
+        );
         noteGroup.add(g);
 
         sceneRefs.current.bodies.push({
@@ -613,13 +618,14 @@ export function TimeCapsuleJar({
       lidGroup.rotation.z = -lidLift * 0.35;
       bowGroup.visible = showBowRef.current;
 
-      for (const b of sceneRefs.current.bodies) {
+      const bodies = sceneRefs.current.bodies;
+      for (const b of bodies) {
         b.vel.y -= 0.0042;
         b.vel.multiplyScalar(0.95);
         b.rotVel.multiplyScalar(0.94);
         b.pos.add(b.vel);
 
-        const maxR = b.pos.y < -0.55 ? 0.5 : 0.66;
+        const maxR = b.pos.y < -0.55 ? 0.62 : 0.74;
         const r = Math.hypot(b.pos.x, b.pos.z);
         if (r > maxR) {
           const s = maxR / r;
@@ -635,8 +641,8 @@ export function TimeCapsuleJar({
           b.vel.z *= 0.82;
           b.rotVel.multiplyScalar(0.75);
         }
-        if (b.pos.y > 0.32) {
-          b.pos.y = 0.32;
+        if (b.pos.y > 0.48) {
+          b.pos.y = 0.48;
           b.vel.y *= -0.4;
         }
 
@@ -644,6 +650,26 @@ export function TimeCapsuleJar({
         b.mesh.rotation.x += b.rotVel.x;
         b.mesh.rotation.y += b.rotVel.y;
         b.mesh.rotation.z += b.rotVel.z;
+      }
+
+      // Pairwise 3D separation so tickets spread out naturally instead of clumping
+      const minDist = 0.56;
+      const diff = new THREE.Vector3();
+      for (let i = 0; i < bodies.length; i++) {
+        for (let j = i + 1; j < bodies.length; j++) {
+          const a = bodies[i]!;
+          const b = bodies[j]!;
+          diff.subVectors(b.pos, a.pos);
+          const d = diff.length();
+          if (d > 0.0001 && d < minDist) {
+            const push = (minDist - d) * 0.14;
+            diff.multiplyScalar(push / d);
+            a.pos.sub(diff);
+            b.pos.add(diff);
+            a.mesh.position.copy(a.pos);
+            b.mesh.position.copy(b.pos);
+          }
+        }
       }
 
       renderer.render(scene, camera);
