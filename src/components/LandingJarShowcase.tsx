@@ -58,16 +58,16 @@ export function LandingJarShowcase({
         label="2027"
       />
 
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-3 bg-white border-2 border-[#0E0E0E] px-4 py-2 rounded-full shadow-[3px_3px_0_#0E0E0E]">
-        <div className="flex items-center gap-1.5 pr-2.5 border-r-2 border-[#0E0E0E]/15">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-3 bg-[#F7EBD8] border-2 border-[#1F2A44] px-4 py-2 rounded-full shadow-[3px_3px_0_#1F2A44]">
+        <div className="flex items-center gap-1.5 pr-2.5 border-r-2 border-[#1F2A44]/20">
           {JAR_PALETTES.map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => setTheme(p.id)}
               aria-label={`Select ${p.name}`}
-              className={`w-6 h-6 rounded-full border-2 border-[#0E0E0E] transition-transform cursor-pointer ${
-                activeTheme === p.id ? "scale-115 ring-2 ring-[#D4F56B]" : "opacity-80 hover:opacity-100"
+              className={`w-6 h-6 rounded-full border-2 border-[#1F2A44] transition-transform cursor-pointer ${
+                activeTheme === p.id ? "scale-115 ring-2 ring-[#F2D35B]" : "opacity-85 hover:opacity-100"
               }`}
               style={{
                 background: `radial-gradient(circle at 35% 30%, ${p.glassStart}, ${p.glassEnd})`,
@@ -79,7 +79,7 @@ export function LandingJarShowcase({
         <button
           type="button"
           onClick={handleDropSample}
-          className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.06em] text-[#0E0E0E] hover:opacity-70 transition-opacity cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.06em] text-[#1F2A44] hover:text-[#C8322B] transition-colors cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           Drop Note

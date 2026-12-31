@@ -1,24 +1,36 @@
 @import "tailwindcss";
 
 :root {
-  --parchment: #F7F1E5;
-  --parchment-deep: #EFE6D5;
-  --parchment-light: #FCF9F2;
-  --sage: #64785A;
-  --sage-soft: #DCE4D7;
-  --forest: #384633;
-  --forest-deep: #242E20;
-  --sand: #D9BCA3;
-  --sand-soft: #EADAC9;
-  --rose: #C58B7C;
-  --rose-soft: #EFE0DA;
-  --gold: #C6A66B;
-  --gold-soft: #EFE4CA;
-  --ink: #2A3126;
-  --ink-muted: #5C6255;
+  /* Aqua Splash, Poolside Design System */
+  --pool-aqua: #85CED1;
+  --lifeguard: #C8322B;
+  --sunscreen: #F7EBD8;
+  --pool-noodle: #F2D35B;
+  --deep-end: #1F2A44;
+  --wet-towel: #F08C83;
+  --cabana: #2A7F9E;
+  --chlorine: #CFE8E2;
+  --flip-flops: #EBA7C0;
 
-  --shadow-paper: 0 2px 6px rgba(56, 70, 51, 0.08), 0 1px 2px rgba(56, 70, 51, 0.06);
-  --shadow-elevated: 0 12px 28px rgba(56, 70, 51, 0.12), 0 4px 10px rgba(56, 70, 51, 0.06);
+  /* Mapped legacy tokens so all inner pages inherit the Aqua Splash system */
+  --parchment: #F7EBD8;
+  --parchment-deep: #CFE8E2;
+  --parchment-light: #FFFDF8;
+  --sage: #2A7F9E;
+  --sage-soft: #CFE8E2;
+  --forest: #1F2A44;
+  --forest-deep: #151D30;
+  --sand: #F2D35B;
+  --sand-soft: #FAF0C6;
+  --rose: #C8322B;
+  --rose-soft: #F9D9D6;
+  --gold: #F2D35B;
+  --gold-soft: #FBF1C7;
+  --ink: #1F2A44;
+  --ink-muted: #46536E;
+
+  --shadow-paper: 0 2px 6px rgba(31, 42, 68, 0.08), 0 1px 2px rgba(31, 42, 68, 0.06);
+  --shadow-elevated: 0 12px 28px rgba(31, 42, 68, 0.14), 0 4px 10px rgba(31, 42, 68, 0.06);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 

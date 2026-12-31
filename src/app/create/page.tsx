@@ -244,14 +244,14 @@ export default function CreateCapsulePage() {
       className="min-h-screen transition-colors duration-500 flex flex-col"
       style={{ backgroundColor: palette.stageBg }}
     >
-      {/* Top crisp bar matching Lemme reference */}
-      <header className="w-full bg-[#0E0E0E] text-white px-4 sm:px-8 h-14 flex items-center justify-between">
-        <Link href="/" className="font-display text-xl font-bold tracking-[-0.04em] text-white">
+      {/* Top crisp bar matching Aqua Splash system */}
+      <header className="w-full bg-[#1F2A44] text-[#F7EBD8] px-4 sm:px-8 h-14 flex items-center justify-between">
+        <Link href="/" className="font-display text-xl font-bold tracking-[-0.04em] text-[#F7EBD8]">
           dear future us
         </Link>
         <Link
           href="/dashboard"
-          className="px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#0E0E0E] bg-[#D4F56B] rounded-full hover:bg-white transition-colors"
+          className="px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#1F2A44] bg-[#F2D35B] rounded-full hover:bg-[#85CED1] transition-colors"
         >
           My Jars
         </Link>
@@ -277,7 +277,7 @@ export default function CreateCapsulePage() {
 
         {/* RIGHT: Bold Outlined Who → When → Look Card */}
         <aside className="lg:col-span-5 w-full">
-          <div className="bg-white rounded-[28px] p-6 sm:p-8 shadow-[6px_6px_0_#0E0E0E] border-2 border-[#0E0E0E] space-y-6">
+          <div className="bg-[#F7EBD8] rounded-[28px] p-6 sm:p-8 shadow-[6px_6px_0_#1F2A44] border-2 border-[#1F2A44] space-y-6">
             {/* Stepper Pills */}
             <div className="flex items-center gap-2 flex-wrap">
               <button

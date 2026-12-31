@@ -31,51 +31,51 @@ export interface JarPalette {
 export const JAR_PALETTES: JarPalette[] = [
   {
     id: "heirloom-apothecary",
-    name: "Aqua Splash",
-    glassStart: "#BDF4F8",
-    glassMid: "#62CAD4",
-    glassEnd: "#2A98A5",
-    stageBg: "#7AD7DE",
-    lidHex: "#E2F7F9",
-    bowHex: "#142024",
-    knobHex: "#E8B84B",
-    accentHex: "#D4F56B",
+    name: "Hotel Pool",
+    glassStart: "#CFE8E2",
+    glassMid: "#85CED1",
+    glassEnd: "#2A7F9E",
+    stageBg: "#85CED1",
+    lidHex: "#F7EBD8",
+    bowHex: "#C8322B",
+    knobHex: "#F2D35B",
+    accentHex: "#F2D35B",
   },
   {
     id: "meadow-canister",
-    name: "Matcha Sage",
-    glassStart: "#C0DEB0",
-    glassMid: "#8AB876",
-    glassEnd: "#5A854A",
-    stageBg: "#B6CFA8",
-    lidHex: "#243022",
-    bowHex: "#E682A8",
-    knobHex: "#E8B84B",
-    accentHex: "#D4F56B",
+    name: "Cabana Stripe",
+    glassStart: "#85CED1",
+    glassMid: "#2A7F9E",
+    glassEnd: "#1F2A44",
+    stageBg: "#CFE8E2",
+    lidHex: "#1F2A44",
+    bowHex: "#F2D35B",
+    knobHex: "#C8322B",
+    accentHex: "#F2D35B",
   },
   {
     id: "ball-mason",
-    name: "Honey Gold",
-    glassStart: "#FCE29F",
-    glassMid: "#E8BE5E",
-    glassEnd: "#C4912F",
-    stageBg: "#F0D388",
-    lidHex: "#2D241C",
-    bowHex: "#64785A",
-    knobHex: "#FFF0B3",
-    accentHex: "#D4F56B",
+    name: "Pool Noodle",
+    glassStart: "#FAF0C6",
+    glassMid: "#F2D35B",
+    glassEnd: "#C9A126",
+    stageBg: "#F2D35B",
+    lidHex: "#1F2A44",
+    bowHex: "#2A7F9E",
+    knobHex: "#C8322B",
+    accentHex: "#85CED1",
   },
   {
     id: "amber-keepsake",
-    name: "Lavender Mist",
-    glassStart: "#DFC8F6",
-    glassMid: "#B694DC",
-    glassEnd: "#8B68B4",
-    stageBg: "#CCB4E6",
-    lidHex: "#ECE0F8",
-    bowHex: "#1E1E24",
-    knobHex: "#E8B84B",
-    accentHex: "#D4F56B",
+    name: "Wet Towel",
+    glassStart: "#F9CFCB",
+    glassMid: "#F08C83",
+    glassEnd: "#C8322B",
+    stageBg: "#F08C83",
+    lidHex: "#F7EBD8",
+    bowHex: "#1F2A44",
+    knobHex: "#F2D35B",
+    accentHex: "#F2D35B",
   },
 ];
 
@@ -577,17 +577,17 @@ export function TimeCapsuleJar({
 
         {/* Crisp high-contrast physical gift tag */}
         {tagTitle && (
-          <div className="absolute bottom-5 -right-1 sm:-right-4 z-10 rotate-[3deg] bg-white border-2 border-[#0E0E0E] rounded-[16px] px-3.5 py-2.5 shadow-[4px_4px_0_#0E0E0E] max-w-[190px] pointer-events-none">
-            <p className="text-xs font-extrabold uppercase tracking-tight text-[#0E0E0E] truncate">
+          <div className="absolute bottom-5 -right-1 sm:-right-4 z-10 rotate-[3deg] bg-[#F7EBD8] border-2 border-[#1F2A44] rounded-[16px] px-3.5 py-2.5 shadow-[4px_4px_0_#1F2A44] max-w-[190px] pointer-events-none">
+            <p className="text-xs font-extrabold uppercase tracking-tight text-[#1F2A44] truncate">
               {tagTitle}
             </p>
             {tagSubtitle && (
-              <p className="text-[11px] font-medium text-[#0E0E0E]/70 truncate mt-0.5">
+              <p className="text-[11px] font-medium text-[#1F2A44]/75 truncate mt-0.5">
                 {tagSubtitle}
               </p>
             )}
             {tagDate && (
-              <p className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#0E0E0E] mt-1 bg-[#D4F56B] px-1.5 py-0.5 rounded-[4px] inline-block tabular-nums-expressive">
+              <p className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#1F2A44] mt-1 bg-[#F2D35B] px-1.5 py-0.5 rounded-[4px] inline-block tabular-nums-expressive">
                 Opens {tagDate}
               </p>
             )}

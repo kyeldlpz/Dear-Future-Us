@@ -9,16 +9,16 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
 
   return (
     <header className="w-full sticky top-0 z-40">
-      <div className="bg-[#0E0E0E] text-white h-14 px-4 sm:px-8 flex items-center justify-between gap-4">
+      <div className="bg-[#1F2A44] text-[#F7EBD8] h-14 px-4 sm:px-8 flex items-center justify-between gap-4">
         {!minimal && (
           <nav className="hidden md:flex items-center gap-6 text-[11px] font-bold uppercase tracking-[0.1em]">
-            <Link href="/#how-it-works" className="hover:text-[#D4F56B] transition-colors">
+            <Link href="/#how-it-works" className="hover:text-[#F2D35B] transition-colors">
               How It Works
             </Link>
-            <Link href="/#categories" className="hover:text-[#D4F56B] transition-colors">
+            <Link href="/#categories" className="hover:text-[#F2D35B] transition-colors">
               Prompts
             </Link>
-            <Link href="/dashboard" className="hover:text-[#D4F56B] transition-colors">
+            <Link href="/dashboard" className="hover:text-[#F2D35B] transition-colors">
               My Jars
             </Link>
           </nav>
@@ -26,7 +26,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
 
         <Link
           href="/"
-          className="font-display text-xl sm:text-2xl font-bold tracking-[-0.04em] text-white mx-auto md:mx-0 shrink-0"
+          className="font-display text-xl sm:text-2xl font-bold tracking-[-0.04em] text-[#F7EBD8] mx-auto md:mx-0 shrink-0"
         >
           dear future us
         </Link>
@@ -34,12 +34,12 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
         {!minimal && (
           <>
             <div className="hidden md:flex items-center gap-4 text-[11px] font-bold uppercase tracking-[0.1em]">
-              <Link href="/join" className="hover:text-[#D4F56B] transition-colors">
+              <Link href="/join" className="hover:text-[#F2D35B] transition-colors">
                 Join
               </Link>
               <Link
                 href="/create"
-                className="px-4 py-1.5 rounded-full bg-[#D4F56B] text-[#0E0E0E] hover:bg-white transition-colors"
+                className="px-4 py-1.5 rounded-full bg-[#F2D35B] text-[#1F2A44] hover:bg-[#85CED1] transition-colors"
               >
                 Create Jar
               </Link>
@@ -48,7 +48,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
-              className="md:hidden inline-flex items-center justify-center w-10 h-10 text-white"
+              className="md:hidden inline-flex items-center justify-center w-10 h-10 text-[#F7EBD8]"
               aria-label={open ? "Close menu" : "Open menu"}
               aria-expanded={open}
             >
@@ -59,7 +59,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
       </div>
 
       {!minimal && (
-        <div className="bg-[#D4F56B] text-[#0E0E0E] border-b-2 border-[#0E0E0E] overflow-hidden whitespace-nowrap py-1.5">
+        <div className="bg-[#F2D35B] text-[#1F2A44] border-b-2 border-[#1F2A44] overflow-hidden whitespace-nowrap py-1.5">
           <div className="inline-flex items-center gap-8 text-[11px] font-extrabold uppercase tracking-[0.1em] animate-marquee">
             <span>✦ Sealed Until Your Chosen Date</span>
             <span>✦ Real 3D Glass Capsule</span>
@@ -74,12 +74,12 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
       )}
 
       {!minimal && open && (
-        <div className="md:hidden bg-white border-b-2 border-[#0E0E0E] px-4 py-5 space-y-4">
-          <div className="flex flex-col space-y-2 text-sm font-bold uppercase tracking-[0.06em] text-[#0E0E0E]">
-            <Link href="/#how-it-works" onClick={() => setOpen(false)} className="py-2 border-b border-[#0E0E0E]/15">
+        <div className="md:hidden bg-[#F7EBD8] border-b-2 border-[#1F2A44] px-4 py-5 space-y-4">
+          <div className="flex flex-col space-y-2 text-sm font-bold uppercase tracking-[0.06em] text-[#1F2A44]">
+            <Link href="/#how-it-works" onClick={() => setOpen(false)} className="py-2 border-b border-[#1F2A44]/15">
               How It Works
             </Link>
-            <Link href="/#categories" onClick={() => setOpen(false)} className="py-2 border-b border-[#0E0E0E]/15">
+            <Link href="/#categories" onClick={() => setOpen(false)} className="py-2 border-b border-[#1F2A44]/15">
               Prompts
             </Link>
             <Link href="/dashboard" onClick={() => setOpen(false)} className="py-2">
@@ -90,14 +90,14 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
             <Link
               href="/create"
               onClick={() => setOpen(false)}
-              className="w-full text-center py-3.5 text-xs font-extrabold uppercase tracking-[0.08em] text-[#0E0E0E] bg-[#D4F56B] border-2 border-[#0E0E0E] rounded-full"
+              className="w-full text-center py-3.5 text-xs font-extrabold uppercase tracking-[0.08em] text-[#1F2A44] bg-[#F2D35B] border-2 border-[#1F2A44] rounded-full"
             >
               Create Jar
             </Link>
             <Link
               href="/join"
               onClick={() => setOpen(false)}
-              className="w-full text-center py-3.5 text-xs font-extrabold uppercase tracking-[0.08em] text-[#0E0E0E] border-2 border-[#0E0E0E] rounded-full"
+              className="w-full text-center py-3.5 text-xs font-extrabold uppercase tracking-[0.08em] text-[#1F2A44] border-2 border-[#1F2A44] rounded-full"
             >
               Join a Jar
             </Link>
