@@ -15,9 +15,6 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
             <Link href="/#how-it-works" className="hover:text-[#F2D35B] transition-colors">
               How It Works
             </Link>
-            <Link href="/#categories" className="hover:text-[#F2D35B] transition-colors">
-              Note Types
-            </Link>
             <Link href="/dashboard" className="hover:text-[#F2D35B] transition-colors">
               My Jars
             </Link>
@@ -78,9 +75,6 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
           <div className="flex flex-col space-y-2 text-sm font-bold uppercase tracking-[0.06em] text-[#1F2A44]">
             <Link href="/#how-it-works" onClick={() => setOpen(false)} className="py-2 border-b border-[#1F2A44]/15">
               How It Works
-            </Link>
-            <Link href="/#categories" onClick={() => setOpen(false)} className="py-2 border-b border-[#1F2A44]/15">
-              Note Types
             </Link>
             <Link href="/dashboard" onClick={() => setOpen(false)} className="py-2">
               My Jars
