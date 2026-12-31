@@ -45,7 +45,10 @@ export default function RootLayout({
       lang="en"
       className={`${fraunces.variable} ${dmSans.variable} ${caveat.variable}`}
     >
-      <body className="antialiased selection:bg-gold-soft selection:text-forest-deep">
+      <body
+        suppressHydrationWarning
+        className="antialiased selection:bg-gold-soft selection:text-forest-deep"
+      >
         {children}
       </body>
     </html>

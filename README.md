@@ -44,8 +44,7 @@ Inspired by warm heirloom stationery and expressive variable typography (`Fraunc
    - `supabase/migrations/0002_storage_policies.sql`
 
 4. **Enable Auth providers in Supabase**
-   - Email (Magic Link / Password)
-   - Google OAuth (redirect URL: `{YOUR_URL}/auth/callback`)
+   - Email (Magic Link / Password) — redirect URL: `{YOUR_URL}/auth/callback`
 
 5. **Run locally**
    ```bash
