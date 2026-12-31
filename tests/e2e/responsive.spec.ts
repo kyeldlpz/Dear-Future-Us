@@ -60,15 +60,15 @@ test.describe("Dear Future Us — buttons, flows & responsive audit", () => {
     await expect(page.getByText(/doesn’t look like a valid invite link/i)).toBeVisible();
   });
 
-  test("auth page switches cleanly between magic link and password modes", async ({ page }) => {
+  test("auth page switches cleanly between password and magic link modes", async ({ page }) => {
     await page.goto("/auth");
-    await expect(page.getByRole("button", { name: /Send Magic Link/i })).toBeVisible();
-
-    await page.getByRole("button", { name: /Use password instead/i }).click();
     await expect(page.getByRole("button", { name: /Sign In/i })).toBeVisible();
     await expect(page.getByLabel(/Password/i)).toBeVisible();
 
     await page.getByRole("button", { name: /Need an account/i }).click();
     await expect(page.getByRole("button", { name: /Create Account/i })).toBeVisible();
+
+    await page.getByRole("button", { name: /Use magic link/i }).click();
+    await expect(page.getByRole("button", { name: /Send Magic Link/i })).toBeVisible();
   });
 });

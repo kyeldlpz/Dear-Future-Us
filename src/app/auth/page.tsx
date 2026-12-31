@@ -20,7 +20,7 @@ function AuthFormInner() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [mode, setMode] = useState<"magic" | "password">("magic");
+  const [mode, setMode] = useState<"magic" | "password">("password");
   const [isSignUp, setIsSignUp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -46,18 +46,36 @@ function AuthFormInner() {
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
         },
       });
-      if (err) setError(err.message);
-      else setMessage("Check your inbox! We sent a sign-in link to your email.");
+      if (err) {
+        setError(
+          /rate limit/i.test(err.message)
+            ? "Email limit reached for now. Switch to password sign-in below to get in right away."
+            : err.message
+        );
+      } else {
+        setMessage("Check your inbox! We sent a sign-in link to your email.");
+      }
     } else if (isSignUp) {
-      const { error: err } = await supabase.auth.signUp({
+      const { data: signUpData, error: err } = await supabase.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
         },
       });
-      if (err) setError(err.message);
-      else setMessage("Account created! Check your email to verify, or sign in.");
+      if (err) {
+        setError(
+          /rate limit/i.test(err.message)
+            ? "Email confirmation limit reached. Wait a bit or ask the host to turn off Confirm Email in Supabase."
+            : err.message
+        );
+      } else if (signUpData.session) {
+        // Confirm Email is OFF in Supabase — sign right in immediately!
+        router.push(next);
+        router.refresh();
+      } else {
+        setMessage("Account created! Check your email to verify, or sign in.");
+      }
     } else {
       const { error: err } = await supabase.auth.signInWithPassword({ email, password });
       if (err) setError(err.message);
