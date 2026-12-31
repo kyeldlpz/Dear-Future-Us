@@ -56,9 +56,6 @@ export function LandingJarShowcase({
         interactive3D
         showCountTag
         label="2027"
-        tagTitle="Our 2027 Jar"
-        tagSubtitle="For our barkada"
-        tagDate="Dec 31, 2027"
       />
 
       <div className="mt-4 flex flex-wrap items-center justify-center gap-3 bg-white border-2 border-[#0E0E0E] px-4 py-2 rounded-full shadow-[3px_3px_0_#0E0E0E]">

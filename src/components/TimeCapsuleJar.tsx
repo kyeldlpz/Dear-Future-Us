@@ -31,13 +31,13 @@ export interface JarPalette {
 export const JAR_PALETTES: JarPalette[] = [
   {
     id: "heirloom-apothecary",
-    name: "Bubblegum Rose",
-    glassStart: "#F6A8C4",
-    glassMid: "#E682A8",
-    glassEnd: "#C95D88",
-    stageBg: "#F199B8",
-    lidHex: "#F4D4E1",
-    bowHex: "#1E1E24",
+    name: "Aqua Splash",
+    glassStart: "#BDF4F8",
+    glassMid: "#62CAD4",
+    glassEnd: "#2A98A5",
+    stageBg: "#7AD7DE",
+    lidHex: "#E2F7F9",
+    bowHex: "#142024",
     knobHex: "#E8B84B",
     accentHex: "#D4F56B",
   },
@@ -183,7 +183,7 @@ export function TimeCapsuleJar({
       0.1,
       50
     );
-    camera.position.set(0, 0.35, 6.2);
+    camera.position.set(0, 0.25, 6.9);
 
     // Crisp studio 3-point lighting
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -596,8 +596,8 @@ export function TimeCapsuleJar({
       </div>
 
       {showCountTag && (
-        <p className="mt-2 text-xs font-bold uppercase tracking-[0.08em] text-[#0E0E0E]/80 text-center tabular-nums-expressive">
-          Drag 360° &amp; shake · {notes.length} {notes.length === 1 ? "note" : "notes"} · {label}
+        <p className="mt-5 text-xs font-bold uppercase tracking-[0.08em] text-[#0E0E0E]/85 text-center tabular-nums-expressive">
+          Drag to spin · {notes.length} {notes.length === 1 ? "note" : "notes"}
         </p>
       )}
     </div>

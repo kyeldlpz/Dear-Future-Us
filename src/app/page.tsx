@@ -92,7 +92,7 @@ export default function HomePage() {
             {[
               { tag: "01 · WHO", title: "Pick your people", desc: "Choose an occasion — New Year, Barkada, Future Self, Family, or Work Team — and name the tag.", bg: "#FFFFFF" },
               { tag: "02 · WHEN", title: "Set your unlock date", desc: "Pick a preset or enter any custom close and reveal date/time manually in Manila time.", bg: "#D4F56B" },
-              { tag: "03 · LOOK", title: "Customize your 3D jar", desc: "Spin the glass jar in 360°, pick your color tint, toggle the bow, and share your invite link.", bg: "#F199B8" },
+              { tag: "03 · LOOK", title: "Customize your 3D jar", desc: "Spin the glass jar in 360°, pick your color tint, toggle the bow, and share your invite link.", bg: "#7AD7DE" },
             ].map((item) => (
               <div
                 key={item.tag}
