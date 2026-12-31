@@ -4,9 +4,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
   CATEGORY_MAP,
-  JAR_THEMES,
   type ContributionCategoryId,
-  type JarThemeId,
 } from "@/lib/constants";
 import { seededRandom, cn } from "@/lib/utils";
 
@@ -18,9 +16,87 @@ export interface JarNoteItem {
   label?: string;
 }
 
+export interface JarPalette {
+  id: string;
+  name: string;
+  glassStart: string;
+  glassMid: string;
+  glassEnd: string;
+  rimColor: string;
+  lidBase: string;
+  lidShade: string;
+  bowColor: string;
+  knobColor: string;
+  charmColor: string;
+  auraBg: string;
+}
+
+export const JAR_PALETTES: JarPalette[] = [
+  {
+    id: "heirloom-apothecary",
+    name: "Dusty Rose",
+    glassStart: "#F4ACA0",
+    glassMid: "#E58B80",
+    glassEnd: "#CF6E64",
+    rimColor: "#F8BEB4",
+    lidBase: "#3A3F52",
+    lidShade: "#232634",
+    bowColor: "#4E4D6B",
+    knobColor: "#E5AE3C",
+    charmColor: "#FDF6E9",
+    auraBg: "radial-gradient(circle at 38% 35%, #FCECE8 0%, #EAF3EC 48%, #DCEBE9 100%)",
+  },
+  {
+    id: "meadow-canister",
+    name: "Matcha Sage",
+    glassStart: "#B5CCA7",
+    glassMid: "#87A479",
+    glassEnd: "#5E7953",
+    rimColor: "#CBE0BE",
+    lidBase: "#344230",
+    lidShade: "#1F281C",
+    bowColor: "#C58B7C",
+    knobColor: "#E0B65E",
+    charmColor: "#FCF8EE",
+    auraBg: "radial-gradient(circle at 35% 35%, #EEF5E7 0%, #F7F1E5 55%, #E6EFE3 100%)",
+  },
+  {
+    id: "ball-mason",
+    name: "Honey Gold",
+    glassStart: "#F2DAA0",
+    glassMid: "#DFB86B",
+    glassEnd: "#BF9344",
+    rimColor: "#F8E6BD",
+    lidBase: "#4A3E32",
+    lidShade: "#2E251D",
+    bowColor: "#64785A",
+    knobColor: "#F3C86A",
+    charmColor: "#FFFDF6",
+    auraBg: "radial-gradient(circle at 38% 32%, #FDF5E2 0%, #F5EFE3 52%, #EAE6DC 100%)",
+  },
+  {
+    id: "amber-keepsake",
+    name: "Warm Sand",
+    glassStart: "#E8D2BE",
+    glassMid: "#CFAF93",
+    glassEnd: "#AA8567",
+    rimColor: "#F2E1D1",
+    lidBase: "#3B312B",
+    lidShade: "#241D19",
+    bowColor: "#C58B7C",
+    knobColor: "#D9AC54",
+    charmColor: "#FCF7EE",
+    auraBg: "radial-gradient(circle at 40% 34%, #F9EFE6 0%, #EFE8DF 55%, #E5E8E3 100%)",
+  },
+];
+
+export function getJarPalette(id?: string): JarPalette {
+  return JAR_PALETTES.find((p) => p.id === id) ?? JAR_PALETTES[0]!;
+}
+
 interface TimeCapsuleJarProps {
   notes: JarNoteItem[];
-  jarTheme?: JarThemeId | string;
+  jarTheme?: string;
   lidOpen?: boolean;
   droppingNoteCategory?: ContributionCategoryId | string | null;
   onNoteClick?: (note: JarNoteItem) => void;
@@ -28,10 +104,14 @@ interface TimeCapsuleJarProps {
   className?: string;
   showCountTag?: boolean;
   interactive3D?: boolean;
+  showBow?: boolean;
   label?: string;
+  tagTitle?: string;
+  tagSubtitle?: string;
+  tagDate?: string;
 }
 
-const MAX_RENDERED_NOTES = 48;
+const MAX_RENDERED_NOTES = 44;
 
 export function TimeCapsuleJar({
   notes,
@@ -43,444 +123,391 @@ export function TimeCapsuleJar({
   className,
   showCountTag = false,
   interactive3D = true,
+  showBow = true,
   label = "2027",
+  tagTitle,
+  tagSubtitle,
+  tagDate,
 }: TimeCapsuleJarProps) {
   const prefersReducedMotion = useReducedMotion();
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 });
-  const [isHovering, setIsHovering] = useState(false);
+  const dragStart = useRef<{ x: number; y: number; rotX: number; rotY: number } | null>(null);
+  const [rotation, setRotation] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
 
-  const theme = useMemo(
-    () => JAR_THEMES.find((t) => t.id === jarTheme) ?? JAR_THEMES[0]!,
-    [jarTheme]
-  );
+  const palette = useMemo(() => getJarPalette(jarTheme), [jarTheme]);
 
   const visibleNotes = useMemo(() => {
     const slice = notes.slice(-MAX_RENDERED_NOTES);
     return slice.map((note, idx) => {
       const rand = seededRandom(note.placement_seed || idx * 7919 + 42);
-      const row = Math.floor(idx / 5);
-      const colSlot = idx % 5;
-      const baseY = 342 - row * 24 + (rand() - 0.5) * 10;
-      const y = Math.max(142, Math.min(350, baseY));
-      const xSpread = 152;
-      const baseX = 96 + (colSlot + 0.5) * (xSpread / 5) + (rand() - 0.5) * 26;
-      const x = Math.max(82, Math.min(258, baseX));
-      const rotate = (rand() - 0.5) * 58;
-      const scale = 0.88 + rand() * 0.24;
-      // Depth layer: -1 = back, 0 = mid, 1 = front (for 3D parallax!)
+      const col = idx % 4;
+      const row = Math.floor(idx / 4);
+      const x = 112 + col * 38 + (rand() - 0.5) * 28;
+      const y = Math.max(198, Math.min(342, 326 - row * 24 + (rand() - 0.5) * 18));
+      const rotate = (rand() - 0.5) * 64;
+      const scale = 0.85 + rand() * 0.25;
       const depth = idx % 3 === 0 ? -1 : idx % 3 === 1 ? 0 : 1;
       const catMeta =
         CATEGORY_MAP[note.category as ContributionCategoryId] ?? CATEGORY_MAP.custom;
 
-      return {
-        note,
-        x,
-        y,
-        rotate,
-        scale,
-        depth,
-        paperColor: catMeta.paperColor,
-        paperAccent: catMeta.paperAccent,
-      };
+      return { note, x, y, rotate, scale, depth, catMeta };
     });
   }, [notes]);
 
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!interactive3D || prefersReducedMotion) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsDragging(true);
+    dragStart.current = {
+      x: e.clientX,
+      y: e.clientY,
+      rotX: rotation.x,
+      rotY: rotation.y,
+    };
+  };
+
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!interactive3D || prefersReducedMotion || !stageRef.current) return;
-    const rect = stageRef.current.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
-    setTilt({
-      rotateY: (px - 0.5) * 22,
-      rotateX: (0.5 - py) * 14,
+    if (!interactive3D || prefersReducedMotion || !dragStart.current) return;
+    const dx = e.clientX - dragStart.current.x;
+    const dy = e.clientY - dragStart.current.y;
+    setRotation({
+      y: Math.max(-34, Math.min(34, dragStart.current.rotY + dx * 0.28)),
+      x: Math.max(-18, Math.min(18, dragStart.current.rotX - dy * 0.2)),
     });
   };
 
-  const handlePointerLeave = () => {
-    setIsHovering(false);
-    setTilt({ rotateX: 0, rotateY: 0 });
+  const handlePointerUp = () => {
+    setIsDragging(false);
+    dragStart.current = null;
   };
 
   const sizeClass =
     size === "sm"
-      ? "w-[210px] max-w-full"
+      ? "w-[220px] max-w-full"
       : size === "md"
-        ? "w-[270px] sm:w-[310px] max-w-full"
-        : "w-[285px] sm:w-[345px] md:w-[390px] max-w-full";
+        ? "w-[280px] sm:w-[330px] max-w-full"
+        : "w-[300px] sm:w-[370px] md:w-[410px] max-w-full";
 
-  const overflowCount = Math.max(0, notes.length - MAX_RENDERED_NOTES);
+  const pxBack = rotation.y * -0.42;
+  const pxFront = rotation.y * 0.48;
+  const pyShift = rotation.x * -0.35;
   const droppingMeta = droppingNoteCategory
     ? CATEGORY_MAP[droppingNoteCategory as ContributionCategoryId] ?? CATEGORY_MAP.custom
     : null;
 
-  // Parallax shifts based on current 3D tilt angle
-  const backShiftX = tilt.rotateY * -0.45;
-  const frontShiftX = tilt.rotateY * 0.55;
-  const backShiftY = tilt.rotateX * 0.3;
-  const frontShiftY = tilt.rotateX * -0.35;
-
   return (
     <div
       className={cn("relative mx-auto flex flex-col items-center select-none", sizeClass, className)}
-      style={{ perspective: "1100px" }}
+      style={{ perspective: "1200px" }}
     >
       <div
-        ref={stageRef}
-        onPointerEnter={() => setIsHovering(true)}
+        onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
-        className="w-full touch-pan-y cursor-grab active:cursor-grabbing"
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onPointerLeave={handlePointerUp}
+        className="w-full touch-pan-y cursor-grab active:cursor-grabbing relative"
         style={{
           transformStyle: "preserve-3d",
-          transform: `rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg)`,
-          transition: isHovering
-            ? "transform 90ms ease-out"
-            : "transform 520ms cubic-bezier(0.16, 1, 0.3, 1)",
+          transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`,
+          transition: isDragging
+            ? "none"
+            : "transform 600ms cubic-bezier(0.16, 1, 0.3, 1)",
         }}
       >
         <svg
-          viewBox="0 0 340 435"
+          viewBox="0 0 360 440"
           className="w-full h-auto overflow-visible"
           role="img"
-          aria-label={`Interactive 3D time capsule jar holding ${notes.length} sealed ${notes.length === 1 ? "note" : "notes"}`}
+          aria-label={`Interactive 3D time capsule jar holding ${notes.length} sealed notes`}
         >
           <defs>
-            <clipPath id="jar-interior-clip-3d">
-              <path d="M98 118 Q62 130 58 176 L58 340 Q58 386 108 388 L232 388 Q282 386 282 340 L282 176 Q278 130 242 118 Z" />
-            </clipPath>
-            <linearGradient id="glass-body-3d" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="rgba(255,255,255,0.52)" />
-              <stop offset="22%" stopColor={theme.glassTint} />
-              <stop offset="50%" stopColor="rgba(255,255,255,0.08)" />
-              <stop offset="78%" stopColor={theme.glassTint} />
-              <stop offset="100%" stopColor="rgba(56,70,51,0.16)" />
+            <radialGradient id={`body-${palette.id}`} cx="36%" cy="32%" r="72%">
+              <stop offset="0%" stopColor={palette.glassStart} stopOpacity="0.92" />
+              <stop offset="56%" stopColor={palette.glassMid} stopOpacity="0.9" />
+              <stop offset="100%" stopColor={palette.glassEnd} stopOpacity="0.96" />
+            </radialGradient>
+            <linearGradient id={`lid-${palette.id}`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor={palette.lidShade} />
+              <stop offset="28%" stopColor={palette.lidBase} />
+              <stop offset="52%" stopColor="#6B7288" stopOpacity="0.65" />
+              <stop offset="78%" stopColor={palette.lidBase} />
+              <stop offset="100%" stopColor={palette.lidShade} />
             </linearGradient>
-            <linearGradient id="glass-shine-left-3d" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="rgba(255,255,255,0.85)" />
-              <stop offset="100%" stopColor="rgba(255,255,255,0)" />
-            </linearGradient>
-            <linearGradient id="glass-shine-right-3d" x1="1" y1="0" x2="0" y2="0">
-              <stop offset="0%" stopColor="rgba(255,255,255,0.55)" />
-              <stop offset="100%" stopColor="rgba(255,255,255,0)" />
-            </linearGradient>
-            <linearGradient id="lid-cylinder-3d" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#242E20" stopOpacity="0.45" />
-              <stop offset="25%" stopColor={theme.lidColor} />
-              <stop offset="52%" stopColor="#FCF9F2" stopOpacity="0.22" />
-              <stop offset="78%" stopColor={theme.lidColor} />
-              <stop offset="100%" stopColor="#1B2218" stopOpacity="0.65" />
-            </linearGradient>
-            <radialGradient id="jar-floor-shadow-3d" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="rgba(42,49,38,0.34)" />
-              <stop offset="65%" stopColor="rgba(42,49,38,0.12)" />
+            <radialGradient id={`knob-${palette.id}`} cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stopColor="#FFF2B8" />
+              <stop offset="45%" stopColor={palette.knobColor} />
+              <stop offset="100%" stopColor="#946818" />
+            </radialGradient>
+            <radialGradient id="jar-ground-shadow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="rgba(42,49,38,0.28)" />
+              <stop offset="65%" stopColor="rgba(42,49,38,0.08)" />
               <stop offset="100%" stopColor="rgba(42,49,38,0)" />
             </radialGradient>
-            <radialGradient id="jar-base-glass-ring" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="rgba(255,255,255,0.45)" />
-              <stop offset="75%" stopColor="rgba(100,120,90,0.18)" />
-              <stop offset="100%" stopColor="rgba(56,70,51,0.35)" />
-            </radialGradient>
+            <clipPath id={`jar-clip-${palette.id}`}>
+              <path d="M126 146 C62 152, 46 212, 48 272 C50 342, 82 392, 180 392 C278 392, 310 342, 312 272 C314 212, 298 152, 234 146 Z" />
+            </clipPath>
+            <filter id="soft-blur" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="1.5" />
+            </filter>
           </defs>
 
-          {/* 3D contact shadow drifting opposite to tilt */}
+          {/* Ground contact shadow drifting with 3D tilt */}
           <ellipse
-            cx={170 - tilt.rotateY * 1.1}
+            cx={180 - rotation.y * 1.4}
             cy="404"
-            rx="116"
-            ry="16"
-            fill="url(#jar-floor-shadow-3d)"
+            rx="104"
+            ry="15"
+            fill="url(#jar-ground-shadow)"
           />
 
-          {/* Cylindrical glass back body & base refraction ring */}
-          <g transform={`translate(${backShiftX * 0.4}, ${backShiftY * 0.4})`}>
-            <path
-              d="M98 118 Q62 130 58 176 L58 340 Q58 386 108 388 L232 388 Q282 386 282 340 L282 176 Q278 130 242 118 Z"
-              fill="url(#glass-body-3d)"
-              stroke="#384633"
-              strokeOpacity="0.22"
-              strokeWidth="1.8"
-            />
-            <ellipse
-              cx="170"
-              cy="374"
-              rx="96"
-              ry="14"
-              fill="url(#jar-base-glass-ring)"
-            />
-          </g>
-
-          {/* Multi-depth parallax folded notes inside jar */}
-          <g clipPath="url(#jar-interior-clip-3d)">
-            {overflowCount > 0 && (
-              <rect
-                x="58"
-                y="265"
-                width="224"
-                height="125"
-                fill="#EFE4CA"
-                opacity="0.72"
+          {/* Sculpted rounded bow behind/above lid */}
+          {showBow && (
+            <motion.g
+              animate={
+                lidOpen
+                  ? prefersReducedMotion
+                    ? { opacity: 0.3, y: -30 }
+                    : { y: -74, rotate: -18, x: -20 }
+                  : { y: 0, rotate: 0, x: 0 }
+              }
+              transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+              style={{ transformOrigin: "180px 104px" }}
+            >
+              {/* Left loop */}
+              <path
+                d="M174 88 C142 32, 84 42, 88 92 C90 112, 134 108, 174 96 Z"
+                fill={palette.bowColor}
               />
-            )}
+              <path
+                d="M158 88 C136 52, 102 58, 104 86 C106 96, 132 96, 158 92 Z"
+                fill="rgba(255,255,255,0.22)"
+              />
+              {/* Right loop */}
+              <path
+                d="M186 88 C218 32, 276 42, 272 92 C270 112, 226 108, 186 96 Z"
+                fill={palette.bowColor}
+              />
+              <path
+                d="M202 88 C224 52, 258 58, 256 86 C254 96, 228 96, 202 92 Z"
+                fill="rgba(0,0,0,0.14)"
+              />
+              {/* Metallic gold center knob */}
+              <circle cx="180" cy="88" r="15" fill={`url(#knob-${palette.id})`} />
+              <ellipse cx="175" cy="82" rx="4.5" ry="3" fill="rgba(255,255,255,0.75)" transform="rotate(-20 175 82)" />
+            </motion.g>
+          )}
 
-            {visibleNotes.map(({ note, x, y, rotate, scale, depth, paperColor, paperAccent }) => {
+          {/* Ribbed cylindrical lid */}
+          <motion.g
+            animate={
+              lidOpen
+                ? prefersReducedMotion
+                  ? { opacity: 0.3, y: -30 }
+                  : { y: -74, rotate: -18, x: -20 }
+                : { y: 0, rotate: 0, x: 0 }
+            }
+            transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+            style={{ transformOrigin: "180px 104px" }}
+          >
+            <rect x="108" y="92" width="144" height="34" rx="8" fill={`url(#lid-${palette.id})`} />
+            {/* Lid vertical ribs for tactile 3D feel */}
+            {Array.from({ length: 17 }).map((_, i) => (
+              <line
+                key={i}
+                x1={118 + i * 7.75}
+                y1="96"
+                x2={118 + i * 7.75}
+                y2="122"
+                stroke="rgba(255,255,255,0.12)"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            ))}
+            <ellipse cx="180" cy="92" rx="70" ry="7" fill={palette.lidBase} />
+            <ellipse cx="180" cy="126" rx="70" ry="6" fill={palette.lidShade} />
+          </motion.g>
+
+          {/* Glass neck */}
+          <rect
+            x="122"
+            y="120"
+            width="116"
+            height="34"
+            rx="10"
+            fill={palette.rimColor}
+            fillOpacity="0.88"
+          />
+          <rect
+            x="134"
+            y="124"
+            width="12"
+            height="24"
+            rx="6"
+            fill="rgba(255,255,255,0.55)"
+          />
+
+          {/* Main sculpted rounded glass jar body */}
+          <path
+            d="M126 146 C62 152, 46 212, 48 272 C50 342, 82 392, 180 392 C278 392, 310 342, 312 272 C314 212, 298 152, 234 146 Z"
+            fill={`url(#body-${palette.id})`}
+          />
+
+          {/* Interior notes & heart/seal centerpiece */}
+          <g clipPath={`url(#jar-clip-${palette.id})`}>
+            {/* Folded floating notes at depth layers */}
+            {visibleNotes.map(({ note, x, y, rotate, scale, depth, catMeta }) => {
               const interactive = Boolean(onNoteClick);
-              const px = depth === -1 ? backShiftX : depth === 1 ? frontShiftX : 0;
-              const py = depth === -1 ? backShiftY : depth === 1 ? frontShiftY : 0;
-
+              const tx = depth === -1 ? pxBack : depth === 1 ? pxFront : 0;
               return (
                 <g
                   key={note.id}
-                  transform={`translate(${x + px}, ${y + py}) rotate(${rotate}) scale(${scale})`}
+                  transform={`translate(${x + tx}, ${y + pyShift}) rotate(${rotate}) scale(${scale})`}
                   onClick={interactive ? () => onNoteClick?.(note) : undefined}
-                  className={interactive ? "cursor-pointer transition-opacity hover:opacity-90" : undefined}
-                  role={interactive ? "button" : undefined}
-                  aria-label={interactive ? `Open ${note.category} note` : undefined}
+                  className={interactive ? "cursor-pointer" : undefined}
                 >
-                  {/* 3D contact shadow under folded paper */}
                   <rect
-                    x="-24"
-                    y="-12"
-                    width="48"
-                    height="28"
-                    rx="2"
-                    fill="rgba(42,49,38,0.18)"
-                    transform="translate(2.5, 3.5)"
-                  />
-                  {/* Paper slip body */}
-                  <rect
-                    x="-24"
-                    y="-14"
-                    width="48"
-                    height="28"
-                    rx="2"
-                    fill={paperColor}
-                    stroke="#384633"
-                    strokeOpacity="0.28"
+                    x="-28"
+                    y="-18"
+                    width="56"
+                    height="36"
+                    rx="4"
+                    fill={catMeta.paperColor}
+                    fillOpacity="0.72"
+                    stroke="rgba(255,255,255,0.45)"
                     strokeWidth="1"
                   />
-                  {/* Upper flap crease shading */}
                   <path
-                    d="M-24 -14 L0 3 L24 -14 Z"
-                    fill="rgba(255,255,255,0.34)"
-                  />
-                  <path
-                    d="M-24 -14 L0 3 L24 -14"
+                    d="M-28 -18 L0 4 L28 -18"
                     fill="none"
-                    stroke="#384633"
-                    strokeOpacity="0.24"
-                    strokeWidth="1"
+                    stroke="rgba(56,70,51,0.16)"
+                    strokeWidth="1.2"
                   />
-                  {/* Wax dot with tiny specular glint */}
-                  <circle cx="0" cy="3" r="4.2" fill={paperAccent} stroke="rgba(255,255,255,0.75)" strokeWidth="0.9" />
-                  <circle cx="-1.3" cy="1.8" r="1" fill="rgba(255,255,255,0.7)" />
-                  {note.is_mine && (
-                    <circle cx="17" cy="-8" r="2.3" fill="#384633" />
-                  )}
                 </g>
               );
             })}
+
+            {/* Iconic soft floating heart emblem inside jar */}
+            <g
+              transform={`translate(${180 + pxFront * 0.65}, ${262 + pyShift * 0.7}) scale(${1.05})`}
+            >
+              <path
+                d="M0 32 C-42 6, -48 -32, -16 -36 C-4 -38, 0 -22, 0 -22 C0 -22, 4 -38, 16 -36 C48 -32, 42 6, 0 32 Z"
+                fill={palette.charmColor}
+                fillOpacity="0.94"
+              />
+            </g>
 
             {/* Dropping note animation */}
             {droppingMeta && (
               <motion.g
                 initial={
                   prefersReducedMotion
-                    ? { opacity: 1, x: 170, y: 210 }
-                    : { opacity: 0, x: 170, y: -40, rotate: -22, scale: 1.38 }
+                    ? { opacity: 1, x: 180, y: 220 }
+                    : { opacity: 0, x: 180, y: -30, rotate: -20, scale: 1.3 }
                 }
-                animate={{ opacity: 1, x: 170, y: 222, rotate: 9, scale: 1 }}
-                transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
+                animate={{ opacity: 1, x: 180, y: 250, rotate: 10, scale: 1 }}
+                transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
               >
                 <rect
-                  x="-26"
-                  y="-15"
-                  width="52"
-                  height="30"
-                  rx="2"
+                  x="-28"
+                  y="-18"
+                  width="56"
+                  height="36"
+                  rx="4"
                   fill={droppingMeta.paperColor}
-                  stroke="#384633"
-                  strokeWidth="1.2"
+                  stroke="#FFFFFF"
+                  strokeWidth="1.5"
                 />
-                <path
-                  d="M-26 -15 L0 4 L26 -15"
-                  fill="none"
-                  stroke="#384633"
-                  strokeOpacity="0.38"
-                  strokeWidth="1"
-                />
-                <circle cx="0" cy="4" r="4.8" fill={droppingMeta.paperAccent} />
+                <circle cx="0" cy="0" r="5" fill={droppingMeta.paperAccent} />
               </motion.g>
             )}
           </g>
 
-          {/* Moving specular glass highlights */}
-          <g transform={`translate(${frontShiftX * 0.65}, ${frontShiftY * 0.2})`}>
-            <path
-              d="M84 146 Q74 160 74 188 L74 334 Q74 358 88 370"
-              fill="none"
-              stroke="url(#glass-shine-left-3d)"
-              strokeWidth="14"
-              strokeLinecap="round"
-            />
-            <path
-              d="M99 156 L99 300"
-              fill="none"
-              stroke="rgba(255,255,255,0.45)"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M262 174 L262 328"
-              fill="none"
-              stroke="url(#glass-shine-right-3d)"
-              strokeWidth="8"
-              strokeLinecap="round"
-            />
-          </g>
-
-          {/* Thick outer glass silhouette */}
+          {/* Glossy curved specular highlights */}
           <path
-            d="M98 118 Q62 130 58 176 L58 340 Q58 386 108 388 L232 388 Q282 386 282 340 L282 176 Q278 130 242 118"
+            d="M92 192 C72 222, 68 268, 78 308"
             fill="none"
-            stroke="#384633"
-            strokeOpacity="0.48"
-            strokeWidth="2.2"
+            stroke="rgba(255,255,255,0.68)"
+            strokeWidth="15"
+            strokeLinecap="round"
+            filter="url(#soft-blur)"
+            transform={`translate(${pxFront * 0.4}, 0)`}
           />
-
-          {/* Ribbon twine wrap */}
+          <circle
+            cx={110 + pxFront * 0.45}
+            cy="176"
+            r="6"
+            fill="rgba(255,255,255,0.8)"
+          />
           <path
-            d="M94 114 Q170 129 246 114"
+            d="M274 218 C286 248, 286 286, 276 318"
             fill="none"
-            stroke={theme.ribbonColor}
-            strokeWidth="5"
+            stroke="rgba(255,255,255,0.34)"
+            strokeWidth="8"
             strokeLinecap="round"
           />
+          {/* Subtle inner rim bounce light */}
           <path
-            d="M96 121 Q170 136 244 121"
+            d="M112 362 Q180 384 248 362"
             fill="none"
-            stroke={theme.ribbonColor}
-            strokeOpacity="0.72"
-            strokeWidth="2.2"
+            stroke="rgba(255,255,255,0.35)"
+            strokeWidth="6"
+            strokeLinecap="round"
           />
 
-          {/* Hanging die-cut paper tag swinging slightly with tilt */}
-          <g transform={`translate(${232 + frontShiftX * 0.8}, 128) rotate(${12 - tilt.rotateY * 0.45})`}>
-            <line x1="0" y1="-8" x2="4" y2="12" stroke="#384633" strokeOpacity="0.45" strokeWidth="1.2" />
-            <rect
-              x="-20"
-              y="12"
-              width="48"
-              height="30"
-              rx="3"
-              fill="rgba(42,49,38,0.12)"
-              transform="translate(2, 3)"
-            />
-            <rect
-              x="-20"
-              y="10"
-              width="48"
-              height="30"
-              rx="3"
-              fill="#FCF9F2"
-              stroke="#384633"
-              strokeOpacity="0.34"
-              strokeWidth="1.2"
-            />
-            <circle cx="4" cy="15" r="2" fill={theme.ribbonColor} />
-            <text
-              x="4"
-              y="32"
-              textAnchor="middle"
-              fontSize="11.5"
-              fontWeight="800"
-              fill="#384633"
-              style={{ fontVariantNumeric: "tabular-nums" }}
-            >
-              {label}
-            </text>
-          </g>
+          {/* Tiny floating sparkle glints */}
+          <circle cx="112" cy="186" r="2" fill="rgba(255,255,255,0.9)" />
+          <circle cx="242" cy="212" r="2.2" fill="rgba(255,255,255,0.85)" />
+          <circle cx="212" cy="342" r="1.8" fill="rgba(255,255,255,0.75)" />
 
-          {/* 3D glass rim neck */}
-          <rect
-            x="96"
-            y="96"
-            width="148"
-            height="20"
-            rx="6"
-            fill="#FCF9F2"
-            fillOpacity="0.62"
-            stroke="#384633"
-            strokeOpacity="0.44"
-            strokeWidth="1.8"
-          />
-          <ellipse cx="170" cy="96" rx="72" ry="6" fill="rgba(255,255,255,0.45)" stroke="#384633" strokeOpacity="0.22" strokeWidth="1" />
-
-          {/* Animated 3D Cylindrical Lid */}
-          <motion.g
-            animate={
-              lidOpen
-                ? prefersReducedMotion
-                  ? { opacity: 0.4, y: -24 }
-                  : { y: -68, rotate: -24, x: -28 }
-                : { y: 0, rotate: 0, x: 0 }
-            }
-            transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
-            style={{ transformOrigin: "100px 92px" }}
-          >
-            <rect
-              x="104"
-              y="64"
-              width="132"
-              height="34"
-              rx="5"
-              fill={theme.lidColor}
-              stroke="#242E20"
-              strokeOpacity="0.48"
-              strokeWidth="1.5"
+          {/* Dotted string leading to floating gift tag */}
+          {tagTitle && (
+            <line
+              x1={202 + pxFront * 0.5}
+              y1={270 + pyShift * 0.5}
+              x2="232"
+              y2="342"
+              stroke="rgba(42,49,38,0.4)"
+              strokeWidth="1.4"
+              strokeDasharray="3 3"
             />
-            <rect
-              x="104"
-              y="64"
-              width="132"
-              height="34"
-              rx="5"
-              fill="url(#lid-cylinder-3d)"
-            />
-            {/* Top cap */}
-            <rect
-              x="92"
-              y="54"
-              width="156"
-              height="14"
-              rx="6"
-              fill={theme.lidColor}
-              stroke="#242E20"
-              strokeOpacity="0.48"
-              strokeWidth="1.5"
-            />
-            <ellipse cx="170" cy="54" rx="74" ry="5" fill="rgba(255,255,255,0.22)" />
-            {/* Front wax seal medallion */}
-            <circle cx="170" cy="82" r="10" fill={theme.ribbonColor} stroke="rgba(247,241,229,0.75)" strokeWidth="1.2" />
-            <circle cx="167" cy="79" r="2.2" fill="rgba(255,255,255,0.45)" />
-          </motion.g>
+          )}
         </svg>
+
+        {/* Live floating HTML gift tag (crisp text at any viewport size) */}
+        {tagTitle && (
+          <div className="absolute -bottom-1 -right-2 sm:-right-6 z-20 rotate-[4deg] bg-white/95 border border-forest/10 rounded-[14px] px-3.5 py-2.5 shadow-[0_10px_28px_rgba(42,49,38,0.14)] max-w-[185px] sm:max-w-[215px]">
+            <div className="flex items-start gap-2">
+              <span className="mt-1 w-2.5 h-2.5 rounded-full border border-forest/25 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs sm:text-[13px] font-bold text-forest leading-tight truncate">
+                  {tagTitle}
+                </p>
+                {tagSubtitle && (
+                  <p className="text-[11px] text-ink-muted truncate mt-0.5">
+                    {tagSubtitle}
+                  </p>
+                )}
+                {tagDate && (
+                  <p className="text-[10px] font-semibold text-rose mt-1 tabular-nums-expressive truncate">
+                    Opens {tagDate}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {showCountTag && (
-        <div className="mt-2 flex items-center gap-2 text-xs font-medium text-ink-muted tabular-nums-expressive">
-          <span className="inline-block w-2 h-2 rounded-full bg-sage" />
-          <span>
-            <strong className="text-forest font-bold">{notes.length}</strong>{" "}
-            {notes.length === 1 ? "folded note" : "folded notes"} sealed inside
-          </span>
-          {interactive3D && !prefersReducedMotion && (
-            <span className="hidden sm:inline text-[11px] opacity-65">· move to tilt 3D</span>
-          )}
-          {overflowCount > 0 && (
-            <span className="text-[11px] opacity-75">(latest {MAX_RENDERED_NOTES})</span>
-          )}
-        </div>
+        <p className="mt-4 text-xs font-medium text-ink-muted/90 text-center">
+          {interactive3D && !prefersReducedMotion ? (
+            <span>Drag the Jar to spin it · </span>
+          ) : null}
+          <strong className="text-forest font-bold tabular-nums-expressive">{notes.length}</strong>{" "}
+          {notes.length === 1 ? "note" : "notes"} inside · {label}
+        </p>
       )}
     </div>
   );

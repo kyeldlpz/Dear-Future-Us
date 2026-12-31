@@ -1,33 +1,92 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Check, Copy, Sparkles } from "lucide-react";
-import { SiteHeader } from "@/components/SiteHeader";
-import { TimeCapsuleJar } from "@/components/TimeCapsuleJar";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Copy,
+  Sparkles,
+  Calendar,
+  Users,
+  Heart,
+  Briefcase,
+  PartyPopper,
+  Gift,
+} from "lucide-react";
+import {
+  TimeCapsuleJar,
+  JAR_PALETTES,
+  getJarPalette,
+} from "@/components/TimeCapsuleJar";
 import {
   CONTRIBUTION_CATEGORIES,
   DEFAULT_TIMEZONE,
-  JAR_THEMES,
   type ContributionCategoryId,
-  type JarThemeId,
 } from "@/lib/constants";
-import { createCapsuleSchema } from "@/lib/validation";
-import type { z } from "zod";
+import { formatInTimezone } from "@/lib/utils";
 
-type FormValues = z.input<typeof createCapsuleSchema>;
+type WizardStep = "who" | "when" | "look";
+
+const OCCASIONS = [
+  { id: "new-year", label: "New Year 2027", defaultFor: "Our Barkada", icon: PartyPopper },
+  { id: "barkada", label: "Barkada Circle", defaultFor: "The Group Chat", icon: Users },
+  { id: "future-self", label: "Future Self", defaultFor: "2027 Me", icon: Sparkles },
+  { id: "family", label: "Family Jar", defaultFor: "The Family", icon: Heart },
+  { id: "work", label: "Work Team", defaultFor: "Our Team", icon: Briefcase },
+  { id: "thank-you", label: "Thank You Kindly", defaultFor: "Someone Special", icon: Gift },
+];
+
+const REVEAL_PRESETS = [
+  {
+    id: "nye-2027",
+    label: "New Year’s Eve 2027",
+    sub: "Dec 31, 2027 · 8:00 PM PHT",
+    closesAt: "2027-01-31T23:59",
+    revealsAt: "2027-12-31T20:00",
+  },
+  {
+    id: "midyear-2027",
+    label: "Mid-Year Check-in",
+    sub: "Jun 30, 2027 · 8:00 PM PHT",
+    closesAt: "2027-01-15T23:59",
+    revealsAt: "2027-06-30T20:00",
+  },
+  {
+    id: "jan-2028",
+    label: "First Day of 2028",
+    sub: "Jan 1, 2028 · 12:00 AM PHT",
+    closesAt: "2027-02-14T23:59",
+    revealsAt: "2028-01-01T00:00",
+  },
+];
 
 const PREVIEW_NOTES = [
   { id: "p1", category: "resolutions", placement_seed: 1201 },
   { id: "p2", category: "delulu", placement_seed: 2202 },
   { id: "p3", category: "future_self", placement_seed: 3203 },
   { id: "p4", category: "barkada_message", placement_seed: 4204 },
+  { id: "p5", category: "predictions", placement_seed: 5205 },
 ];
 
 export default function CreateCapsulePage() {
   const router = useRouter();
+  const [step, setStep] = useState<WizardStep>("who");
+  const [occasionId, setOccasionId] = useState("new-year");
+  const [recipient, setRecipient] = useState("Our Barkada");
+  const [title, setTitle] = useState("Our 2027 Time Capsule");
+  const [description, setDescription] = useState("");
+  const [jarTheme, setJarTheme] = useState("heirloom-apothecary");
+  const [showBow, setShowBow] = useState(true);
+  const [revealPreset, setRevealPreset] = useState("nye-2027");
+  const [closesAt, setClosesAt] = useState("2027-01-31T23:59");
+  const [revealsAt, setRevealsAt] = useState("2027-12-31T20:00");
+  const [allowedCategories, setAllowedCategories] = useState<ContributionCategoryId[]>(
+    CONTRIBUTION_CATEGORIES.map((c) => c.id)
+  );
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [createdResult, setCreatedResult] = useState<{
     capsuleId: string;
@@ -35,65 +94,82 @@ export default function CreateCapsulePage() {
   } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const defaultOpens = new Date().toISOString().slice(0, 16);
-  const defaultCloses = "2027-01-31T23:59";
-  const defaultReveals = "2027-12-31T20:00";
-
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    formState: { errors, isSubmitting },
-  } = useForm<FormValues>({
-    resolver: zodResolver(createCapsuleSchema),
-    defaultValues: {
-      title: "",
-      description: "",
-      year: 2027,
-      jar_theme: "heirloom-apothecary",
-      color_theme: "sage-parchment",
-      opens_at: defaultOpens,
-      closes_at: defaultCloses,
-      reveals_at: defaultReveals,
-      timezone: DEFAULT_TIMEZONE,
-      allowed_categories: CONTRIBUTION_CATEGORIES.map((c) => c.id),
-      membership_mode: "invite_only",
-      allow_anonymous_participation: true,
-    },
-  });
-
-  const selectedJar = watch("jar_theme") as JarThemeId;
-  const selectedYear = watch("year");
-  const selectedCats = (watch("allowed_categories") ?? []) as ContributionCategoryId[];
-
-  const toggleCategory = (id: ContributionCategoryId) => {
-    if (selectedCats.includes(id)) {
-      if (selectedCats.length === 1) return;
-      setValue("allowed_categories", selectedCats.filter((c) => c !== id));
-    } else {
-      setValue("allowed_categories", [...selectedCats, id]);
-    }
-  };
+  const occasion = useMemo(
+    () => OCCASIONS.find((o) => o.id === occasionId) ?? OCCASIONS[0]!,
+    [occasionId]
+  );
+  const palette = useMemo(() => getJarPalette(jarTheme), [jarTheme]);
 
   const toManilaIso = (localDateTime: string) => {
     if (localDateTime.endsWith("Z") || localDateTime.includes("+")) return localDateTime;
     return `${localDateTime}:00+08:00`;
   };
 
-  const onSubmit = async (values: FormValues) => {
-    setServerError(null);
-    const payload = {
-      ...values,
-      opens_at: toManilaIso(values.opens_at),
-      closes_at: toManilaIso(values.closes_at),
-      reveals_at: toManilaIso(values.reveals_at),
-    };
+  const formattedReveal = useMemo(() => {
+    try {
+      return formatInTimezone(toManilaIso(revealsAt), DEFAULT_TIMEZONE, {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+    } catch {
+      return "Dec 31, 2027";
+    }
+  }, [revealsAt]);
 
+  const toggleCategory = (id: ContributionCategoryId) => {
+    setAllowedCategories((prev) => {
+      if (prev.includes(id)) {
+        if (prev.length === 1) return prev;
+        return prev.filter((c) => c !== id);
+      }
+      return [...prev, id];
+    });
+  };
+
+  const selectOccasion = (id: string) => {
+    const occ = OCCASIONS.find((o) => o.id === id)!;
+    setOccasionId(id);
+    setRecipient(occ.defaultFor);
+    setTitle(`${occ.defaultFor}’s ${occ.label} Jar`);
+  };
+
+  const applyPreset = (presetId: string) => {
+    setRevealPreset(presetId);
+    const p = REVEAL_PRESETS.find((r) => r.id === presetId);
+    if (p) {
+      setClosesAt(p.closesAt);
+      setRevealsAt(p.revealsAt);
+    }
+  };
+
+  const handleCreate = async () => {
+    setServerError(null);
+    if (!title.trim()) {
+      setServerError("Please give your jar a name.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    const opensAt = new Date().toISOString();
     const res = await fetch("/api/capsules", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        title: title.trim(),
+        description: description.trim(),
+        year: Number(revealsAt.slice(0, 4)) || 2027,
+        jar_theme: jarTheme,
+        color_theme: palette.name.toLowerCase().replace(/\s+/g, "-"),
+        opens_at: opensAt,
+        closes_at: toManilaIso(closesAt),
+        reveals_at: toManilaIso(revealsAt),
+        timezone: DEFAULT_TIMEZONE,
+        allowed_categories: allowedCategories,
+        membership_mode: "invite_only",
+        allow_anonymous_participation: true,
+      }),
     });
 
     if (res.status === 401) {
@@ -102,8 +178,10 @@ export default function CreateCapsulePage() {
     }
 
     const data = await res.json();
+    setIsSubmitting(false);
+
     if (!res.ok) {
-      setServerError(data.error || "Could not create capsule.");
+      setServerError(data.error || "Could not create your jar.");
       return;
     }
 
@@ -113,255 +191,422 @@ export default function CreateCapsulePage() {
     });
   };
 
-  const copyLink = async () => {
-    if (!createdResult) return;
-    await navigator.clipboard.writeText(createdResult.inviteUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   if (createdResult) {
     return (
-      <div className="min-h-screen flex flex-col">
-        <SiteHeader />
-        <main className="flex-1 mx-auto max-w-xl w-full px-4 py-12 sm:py-20">
-          <div className="bg-parchment-light border border-forest/20 p-7 sm:p-10 rounded-[3px] text-center space-y-6">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-sage-soft text-forest mx-auto">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <div className="space-y-2">
-              <p className="font-hand text-2xl text-rose">It’s official!</p>
-              <h1 className="font-display text-3xl font-semibold text-forest">
-                Your 2027 jar is ready
-              </h1>
-              <p className="text-sm text-ink-muted">
-                Copy this private link and drop it in your barkada’s group chat. You can revoke
-                or regenerate it anytime inside the capsule.
-              </p>
-            </div>
+      <div
+        className="min-h-screen flex flex-col items-center justify-center p-4"
+        style={{ background: palette.auraBg }}
+      >
+        <div className="w-full max-w-md bg-white rounded-[28px] p-8 shadow-[0_20px_60px_rgba(42,49,38,0.12)] text-center space-y-6">
+          <div className="w-14 h-14 rounded-full bg-sage-soft text-forest inline-flex items-center justify-center mx-auto">
+            <Sparkles className="w-7 h-7" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="font-display text-3xl font-semibold text-forest">
+              Your jar is live!
+            </h1>
+            <p className="text-sm text-ink-muted">
+              Share this private link with your group chat so everyone can drop their folded notes inside.
+            </p>
+          </div>
 
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="text"
-                readOnly
-                value={createdResult.inviteUrl}
-                className="flex-1 min-h-[46px] px-3.5 bg-parchment border border-forest/25 rounded-[3px] text-xs font-mono text-forest"
-              />
-              <button
-                type="button"
-                onClick={copyLink}
-                className="inline-flex items-center justify-center gap-2 px-4 min-h-[46px] bg-forest text-parchment-light text-xs font-bold uppercase tracking-[0.08em] rounded-[3px] cursor-pointer"
-              >
-                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {copied ? "Copied" : "Copy"}
-              </button>
-            </div>
-
+          <div className="flex gap-2">
+            <input
+              readOnly
+              value={createdResult.inviteUrl}
+              className="flex-1 min-h-[46px] px-3.5 bg-parchment/70 border border-forest/15 rounded-full text-xs font-mono text-forest"
+            />
             <button
               type="button"
-              onClick={() => router.push(`/capsules/${createdResult.capsuleId}`)}
-              className="w-full inline-flex items-center justify-center gap-2 min-h-[50px] border border-forest text-forest font-semibold text-sm rounded-[3px] hover:bg-forest hover:text-parchment-light transition-colors cursor-pointer"
+              onClick={async () => {
+                await navigator.clipboard.writeText(createdResult.inviteUrl);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+              }}
+              className="inline-flex items-center gap-1.5 px-5 min-h-[46px] bg-forest-deep text-white text-xs font-bold rounded-full cursor-pointer"
             >
-              Step into our capsule
-              <ArrowRight className="w-4 h-4" />
+              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              {copied ? "Copied" : "Copy"}
             </button>
           </div>
-        </main>
+
+          <button
+            type="button"
+            onClick={() => router.push(`/capsules/${createdResult.capsuleId}`)}
+            className="w-full inline-flex items-center justify-center gap-2 min-h-[50px] border border-forest/20 text-forest font-semibold text-sm rounded-full hover:bg-parchment transition-colors cursor-pointer"
+          >
+            Open my jar
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <SiteHeader />
-      <main className="flex-1 mx-auto max-w-6xl w-full px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <form onSubmit={handleSubmit(onSubmit)} className="lg:col-span-7 space-y-8">
-            <div className="space-y-2 border-b border-forest/15 pb-5">
-              <p className="font-hand text-2xl text-sage">New heirloom</p>
-              <h1 className="font-display text-3xl sm:text-4xl font-semibold text-forest">
-                Create a Time Capsule
-              </h1>
-              <p className="text-sm text-ink-muted">
-                Default reveal is December 31, 2027 at 8:00 PM Manila time (Asia/Manila).
-              </p>
+    <div
+      className="min-h-screen transition-all duration-500 flex flex-col"
+      style={{ background: palette.auraBg }}
+    >
+      {/* Top minimal bar */}
+      <header className="w-full px-4 sm:px-8 h-16 flex items-center justify-between">
+        <Link href="/" className="inline-flex items-center gap-2.5 shrink-0">
+          <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-rose text-white font-display font-bold text-sm shadow-sm">
+            ♥
+          </span>
+          <span className="font-display text-lg font-semibold tracking-tight text-forest">
+            Dear Future Us
+          </span>
+        </Link>
+
+        <Link
+          href="/dashboard"
+          className="px-4 py-2 text-xs sm:text-sm font-semibold text-forest bg-white/85 border border-forest/12 rounded-full hover:bg-white shadow-xs transition-colors"
+        >
+          My Jars
+        </Link>
+      </header>
+
+      {/* Main Split Studio */}
+      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-8 py-4 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        {/* LEFT: Full-bleed Live 3D Jar Stage */}
+        <section className="lg:col-span-7 flex flex-col items-center justify-center relative py-4 lg:py-8">
+          <div className="w-full flex items-center justify-between mb-2 px-1">
+            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/80 text-[11px] font-bold uppercase tracking-[0.08em] text-forest shadow-xs">
+              <span className="w-2 h-2 rounded-full bg-rose animate-pulse" />
+              Live Preview
+            </span>
+            <span className="px-3.5 py-1.5 rounded-full bg-white/85 text-xs font-semibold text-forest shadow-xs">
+              {occasion.label}
+            </span>
+          </div>
+
+          <TimeCapsuleJar
+            notes={PREVIEW_NOTES}
+            jarTheme={jarTheme}
+            showBow={showBow}
+            size="lg"
+            interactive3D
+            showCountTag
+            label={revealsAt.slice(0, 4) || "2027"}
+            tagTitle={title || "Our 2027 Jar"}
+            tagSubtitle={recipient ? `For ${recipient}` : undefined}
+            tagDate={formattedReveal}
+          />
+        </section>
+
+        {/* RIGHT: Effortless Who → When → Look Studio Card */}
+        <aside className="lg:col-span-5 w-full">
+          <div className="bg-white rounded-[28px] p-6 sm:p-8 shadow-[0_18px_50px_rgba(42,49,38,0.1)] border border-white/80 space-y-6">
+            {/* Stepper Pills */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  if (step === "look") setStep("when");
+                  else if (step === "when") setStep("who");
+                  else router.push("/");
+                }}
+                className="w-9 h-9 rounded-full inline-flex items-center justify-center bg-parchment/70 text-forest hover:bg-parchment transition-colors cursor-pointer shrink-0"
+                aria-label="Go back"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+
+              {(
+                [
+                  { id: "who" as WizardStep, label: "Who" },
+                  { id: "when" as WizardStep, label: "When" },
+                  { id: "look" as WizardStep, label: "Look" },
+                ] as const
+              ).map((s, idx) => {
+                const order = { who: 0, when: 1, look: 2 };
+                const active = step === s.id;
+                const done = order[step] > idx;
+
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setStep(s.id)}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                      active
+                        ? "bg-forest-deep text-white shadow-sm"
+                        : done
+                          ? "bg-sage-soft/90 text-forest"
+                          : "bg-parchment/75 text-ink-muted hover:text-forest"
+                    }`}
+                  >
+                    {done ? (
+                      <Check className="w-3.5 h-3.5 text-sage" />
+                    ) : active ? (
+                      <Sparkles className="w-3 h-3 text-rose" />
+                    ) : null}
+                    {s.label}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-[0.08em] text-forest mb-1.5">
-                  Capsule name
-                </label>
-                <input
-                  {...register("title")}
-                  placeholder="e.g., College Barkada 2027"
-                  className="w-full min-h-[48px] px-4 bg-parchment-light border border-forest/25 rounded-[3px] text-base text-forest focus:border-forest outline-none"
-                />
-                {errors.title && (
-                  <p className="text-xs text-[#8C2F24] mt-1">{errors.title.message}</p>
-                )}
-              </div>
+            {/* STEP 1: WHO */}
+            {step === "who" && (
+              <div className="space-y-5">
+                <div className="space-y-1">
+                  <h1 className="font-display text-2xl sm:text-3xl font-semibold text-forest tracking-tight">
+                    Who is this jar for?
+                  </h1>
+                  <p className="text-sm text-ink-muted">
+                    Pick an occasion — you can tweak everything later.
+                  </p>
+                </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-[0.08em] text-forest mb-1.5">
-                  Introductory note for friends
-                </label>
-                <textarea
-                  {...register("description")}
-                  rows={3}
-                  placeholder="Drop your goals, chika predictions, and honest notes for our future selves..."
-                  className="w-full p-4 bg-parchment-light border border-forest/25 rounded-[3px] text-sm text-forest focus:border-forest outline-none resize-none"
-                />
-              </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {OCCASIONS.map((occ) => {
+                    const Icon = occ.icon;
+                    const active = occasionId === occ.id;
+                    return (
+                      <button
+                        key={occ.id}
+                        type="button"
+                        onClick={() => selectOccasion(occ.id)}
+                        className={`flex flex-col items-start gap-2 p-3.5 rounded-[16px] border text-left transition-all cursor-pointer ${
+                          active
+                            ? "border-forest-deep bg-forest-deep text-white shadow-sm"
+                            : "border-forest/12 bg-parchment/45 text-forest hover:bg-parchment/80"
+                        }`}
+                      >
+                        <Icon className={`w-4 h-4 ${active ? "text-gold" : "text-rose"}`} />
+                        <span className="text-xs sm:text-sm font-semibold leading-tight">
+                          {occ.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-[0.08em] text-forest mb-1.5">
-                    Year
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-forest">
+                    Who should appear on the tag?
                   </label>
                   <input
-                    type="number"
-                    {...register("year")}
-                    className="w-full min-h-[48px] px-4 bg-parchment-light border border-forest/25 rounded-[3px] text-sm tabular-nums-expressive text-forest"
+                    type="text"
+                    value={recipient}
+                    onChange={(e) => setRecipient(e.target.value)}
+                    placeholder="e.g., College Barkada"
+                    className="w-full min-h-[48px] px-4 rounded-[14px] border border-forest/15 bg-white text-sm text-forest focus:border-forest outline-none"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-[0.08em] text-forest mb-1.5">
-                    Timezone
-                  </label>
-                  <input
-                    {...register("timezone")}
-                    className="w-full min-h-[48px] px-4 bg-parchment-light border border-forest/25 rounded-[3px] text-sm text-forest"
-                  />
-                </div>
-              </div>
-            </div>
 
-            {/* Jar appearance */}
-            <div className="space-y-3">
-              <label className="block text-xs font-bold uppercase tracking-[0.08em] text-forest">
-                Choose your jar style
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {JAR_THEMES.map((t) => {
-                  const active = selectedJar === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setValue("jar_theme", t.id)}
-                      className={`p-4 text-left border rounded-[3px] transition-all cursor-pointer ${
-                        active
-                          ? "border-forest bg-sage-soft/55"
-                          : "border-forest/20 bg-parchment-light hover:border-forest/50"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className="w-4 h-4 rounded-full border border-forest/20 shrink-0"
-                          style={{ backgroundColor: t.lidColor }}
-                        />
-                        <span className="font-semibold text-sm text-forest">{t.name}</span>
-                      </div>
-                      <p className="text-xs text-ink-muted mt-1">{t.subtitle}</p>
-                    </button>
-                  );
-                })}
+                <button
+                  type="button"
+                  onClick={() => setStep("when")}
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-[52px] bg-forest-deep text-white font-semibold text-sm rounded-full hover:bg-forest transition-colors cursor-pointer"
+                >
+                  Next: When it opens
+                  <ArrowRight className="w-4 h-4" />
+                </button>
               </div>
-            </div>
-
-            {/* Schedule */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-[0.08em] text-forest mb-1.5">
-                  Opens for notes
-                </label>
-                <input
-                  type="datetime-local"
-                  {...register("opens_at")}
-                  className="w-full min-h-[46px] px-3 bg-parchment-light border border-forest/25 rounded-[3px] text-xs text-forest"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-[0.08em] text-forest mb-1.5">
-                  Submission deadline
-                </label>
-                <input
-                  type="datetime-local"
-                  {...register("closes_at")}
-                  className="w-full min-h-[46px] px-3 bg-parchment-light border border-forest/25 rounded-[3px] text-xs text-forest"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-[0.08em] text-forest mb-1.5">
-                  Reveal date
-                </label>
-                <input
-                  type="datetime-local"
-                  {...register("reveals_at")}
-                  className="w-full min-h-[46px] px-3 bg-parchment-light border border-forest/25 rounded-[3px] text-xs text-forest"
-                />
-              </div>
-            </div>
-
-            {/* Categories */}
-            <div className="space-y-3">
-              <label className="block text-xs font-bold uppercase tracking-[0.08em] text-forest">
-                Allowed note categories ({selectedCats.length} selected)
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {CONTRIBUTION_CATEGORIES.map((cat) => {
-                  const active = selectedCats.includes(cat.id);
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => toggleCategory(cat.id)}
-                      className={`px-3 py-2 min-h-[40px] text-xs font-semibold border rounded-[3px] transition-colors cursor-pointer ${
-                        active
-                          ? "border-forest bg-forest text-parchment-light"
-                          : "border-forest/25 bg-parchment-light text-forest hover:border-forest"
-                      }`}
-                    >
-                      {cat.shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {serverError && (
-              <p className="p-3.5 text-xs text-[#8C2F24] bg-rose-soft/80 border border-rose/40 rounded-[3px]">
-                {serverError}
-              </p>
             )}
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 min-h-[52px] bg-forest text-parchment-light font-semibold text-sm rounded-[3px] hover:bg-forest-deep transition-colors cursor-pointer disabled:opacity-60"
-            >
-              {isSubmitting ? "Creating capsule…" : "Create Capsule & Generate Invite"}
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
+            {/* STEP 2: WHEN */}
+            {step === "when" && (
+              <div className="space-y-5">
+                <div className="space-y-1">
+                  <h1 className="font-display text-2xl sm:text-3xl font-semibold text-forest tracking-tight">
+                    When should it open?
+                  </h1>
+                  <p className="text-sm text-ink-muted">
+                    Notes stay sealed on our server until this moment (Manila time).
+                  </p>
+                </div>
 
-          {/* Live preview */}
-          <aside className="lg:col-span-5 lg:sticky lg:top-24 bg-parchment-deep/55 border border-forest/15 p-6 sm:p-8 rounded-[3px] text-center space-y-3">
-            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-muted">
-              Live Jar Preview
-            </p>
-            <TimeCapsuleJar
-              notes={PREVIEW_NOTES}
-              jarTheme={selectedJar}
-              size="md"
-              label={String(selectedYear || 2027)}
-            />
-            <p className="font-hand text-xl text-forest">
-              Sealed notes will settle gently inside.
-            </p>
-          </aside>
-        </div>
+                <div className="space-y-2">
+                  {REVEAL_PRESETS.map((p) => {
+                    const active = revealPreset === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => applyPreset(p.id)}
+                        className={`w-full flex items-center justify-between p-4 rounded-[16px] border text-left transition-all cursor-pointer ${
+                          active
+                            ? "border-forest-deep bg-sage-soft/55"
+                            : "border-forest/12 bg-parchment/40 hover:bg-parchment/75"
+                        }`}
+                      >
+                        <div>
+                          <p className="text-sm font-bold text-forest">{p.label}</p>
+                          <p className="text-xs text-ink-muted tabular-nums-expressive">{p.sub}</p>
+                        </div>
+                        <Calendar className={`w-4 h-4 ${active ? "text-forest" : "text-ink-muted/60"}`} />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-ink-muted uppercase tracking-[0.06em]">
+                      Close notes
+                    </label>
+                    <input
+                      type="datetime-local"
+                      value={closesAt}
+                      onChange={(e) => {
+                        setRevealPreset("custom");
+                        setClosesAt(e.target.value);
+                      }}
+                      className="w-full min-h-[44px] px-3 rounded-[12px] border border-forest/15 text-xs text-forest outline-none focus:border-forest"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-ink-muted uppercase tracking-[0.06em]">
+                      Reveal date
+                    </label>
+                    <input
+                      type="datetime-local"
+                      value={revealsAt}
+                      onChange={(e) => {
+                        setRevealPreset("custom");
+                        setRevealsAt(e.target.value);
+                      }}
+                      className="w-full min-h-[44px] px-3 rounded-[12px] border border-forest/15 text-xs text-forest outline-none focus:border-forest"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setStep("look")}
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-[52px] bg-forest-deep text-white font-semibold text-sm rounded-full hover:bg-forest transition-colors cursor-pointer"
+                >
+                  Next: Make it theirs
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            {/* STEP 3: LOOK */}
+            {step === "look" && (
+              <div className="space-y-5">
+                <div className="space-y-1">
+                  <h1 className="font-display text-2xl sm:text-3xl font-semibold text-forest tracking-tight">
+                    Make it theirs
+                  </h1>
+                  <p className="text-sm text-ink-muted">
+                    Watch the live 3D jar update as you customize it.
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-forest">Name your Jar</label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g., Barkada’s 2027 Jar"
+                    className="w-full min-h-[46px] px-4 rounded-[14px] border border-forest/15 text-sm font-medium text-forest outline-none focus:border-forest"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-forest">
+                    A few words <span className="font-normal text-ink-muted">(optional)</span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={500}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Shown under the Jar’s name to everyone you invite."
+                    className="w-full p-3.5 rounded-[14px] border border-forest/15 text-sm text-forest outline-none focus:border-forest resize-none"
+                  />
+                </div>
+
+                {/* Glass Color Swatches */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-forest">Glass tint</label>
+                    <label className="inline-flex items-center gap-2 text-xs text-ink-muted cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={showBow}
+                        onChange={(e) => setShowBow(e.target.checked)}
+                        className="accent-forest"
+                      />
+                      Ribbon bow
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2">
+                    {JAR_PALETTES.map((p) => {
+                      const active = jarTheme === p.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setJarTheme(p.id)}
+                          className={`flex flex-col items-center gap-1.5 p-2 rounded-[14px] border transition-all cursor-pointer ${
+                            active ? "border-forest-deep bg-parchment/70" : "border-forest/10 hover:border-forest/30"
+                          }`}
+                        >
+                          <span
+                            className="w-8 h-8 rounded-full shadow-inner border border-white"
+                            style={{ background: `radial-gradient(circle at 35% 30%, ${p.glassStart}, ${p.glassEnd})` }}
+                          />
+                          <span className="text-[10px] font-semibold text-forest truncate w-full text-center">
+                            {p.name.split(" ")[0]}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Compact Category Chips */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-forest">
+                    Note types ({allowedCategories.length})
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {CONTRIBUTION_CATEGORIES.map((cat) => {
+                      const active = allowedCategories.includes(cat.id);
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => toggleCategory(cat.id)}
+                          className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                            active
+                              ? "border-forest-deep bg-forest-deep text-white"
+                              : "border-forest/15 bg-parchment/40 text-ink-muted hover:text-forest"
+                          }`}
+                        >
+                          {cat.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {serverError && (
+                  <p className="text-xs text-[#8C2F24] bg-rose-soft/80 border border-rose/40 p-3 rounded-[12px]">
+                    {serverError}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleCreate}
+                  disabled={isSubmitting}
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-[54px] bg-forest-deep text-white font-semibold text-sm rounded-full hover:bg-forest transition-all shadow-md cursor-pointer disabled:opacity-60"
+                >
+                  <Sparkles className="w-4 h-4 text-gold" />
+                  {isSubmitting ? "Creating your jar…" : "Create Jar & Get Invite Link"}
+                </button>
+              </div>
+            )}
+          </div>
+        </aside>
       </main>
     </div>
   );
