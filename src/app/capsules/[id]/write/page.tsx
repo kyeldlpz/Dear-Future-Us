@@ -591,16 +591,27 @@ export default function WriteContributionPage() {
 
                   {/* Audio Preview */}
                   {audioPreviewUrl && (
-                    <div className="flex items-center gap-3 p-3 bg-white border-2 border-[#1F2A44] rounded-[14px]">
-                      <audio controls src={audioPreviewUrl} className="flex-1 h-9" />
-                      <span className="text-[11px] font-bold tabular-nums-expressive">
-                        {audioDuration}s
-                      </span>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 p-3 bg-white border-2 border-[#1F2A44] rounded-[16px] shadow-[3px_3px_0_#1F2A44]">
+                      <div className="flex items-center justify-between sm:justify-start gap-2 shrink-0">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F08C83] border-2 border-[#1F2A44] text-[11px] font-extrabold text-[#1F2A44] tabular-nums-expressive">
+                          <Mic className="w-3.5 h-3.5" />
+                          {audioDuration}s
+                        </span>
+                        <button
+                          type="button"
+                          onClick={removeAudio}
+                          aria-label="Remove voice note"
+                          className="sm:hidden text-[#C8322B] p-1.5 rounded-full hover:bg-[#F9D9D6] cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <audio controls src={audioPreviewUrl} className="w-full sm:flex-1 h-9 min-w-0" />
                       <button
                         type="button"
                         onClick={removeAudio}
                         aria-label="Remove voice note"
-                        className="text-[#C8322B] p-1 cursor-pointer"
+                        className="hidden sm:inline-flex text-[#C8322B] p-1.5 rounded-full hover:bg-[#F9D9D6] cursor-pointer shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -677,28 +688,57 @@ export default function WriteContributionPage() {
 
             <div
               style={{ backgroundColor: selectedStationery.bg }}
-              className="border-2 border-[#1F2A44] p-6 sm:p-8 rounded-[24px] shadow-[5px_5px_0_#1F2A44] space-y-4 whitespace-pre-wrap"
+              className="border-2 border-[#1F2A44] p-6 sm:p-8 rounded-[24px] shadow-[5px_5px_0_#1F2A44] space-y-5"
             >
-              <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.1em] text-[#1F2A44]/65 font-extrabold">
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.1em] text-[#1F2A44]/65 font-extrabold border-b border-[#1F2A44]/15 pb-3">
                 <span>{category.label}</span>
                 <span>Time Capsule</span>
               </div>
-              {title && <h2 className="font-display text-2xl font-bold text-[#1F2A44]">{title}</h2>}
-              <p className="text-sm sm:text-base leading-relaxed text-[#1F2A44]">
+
+              {title && (
+                <h2 className="font-display text-2xl font-bold text-[#1F2A44] break-words">
+                  {title}
+                </h2>
+              )}
+
+              <p className="text-sm sm:text-base leading-relaxed text-[#1F2A44] whitespace-pre-wrap break-words">
                 {compileFullBody() || "(Your letter is empty — go back to add a thought.)"}
               </p>
-              {photoPreviewUrl && (
-                <div className="inline-block bg-white border-2 border-[#1F2A44] p-2 pb-3 rounded-[4px] -rotate-1">
-                  <img src={photoPreviewUrl} alt="Attached Polaroid" className="w-40 h-32 object-cover" />
-                  {photoCaption && <p className="font-hand text-lg text-center mt-1">{photoCaption}</p>}
+
+              {(photoPreviewUrl || audioPreviewUrl) && (
+                <div className="flex flex-col gap-4 pt-2">
+                  {photoPreviewUrl && (
+                    <div className="w-full max-w-[240px] bg-white border-2 border-[#1F2A44] p-2.5 pb-4 rounded-[6px] shadow-[4px_4px_0_#1F2A44] -rotate-1 self-start">
+                      <img
+                        src={photoPreviewUrl}
+                        alt="Attached Polaroid"
+                        className="w-full aspect-[4/3] object-cover rounded-[2px] border border-[#1F2A44]/15"
+                      />
+                      {photoCaption && (
+                        <p className="font-hand text-xl text-center text-[#1F2A44] mt-2 leading-tight break-words">
+                          {photoCaption}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {audioPreviewUrl && (
+                    <div className="w-full flex flex-col sm:flex-row sm:items-center gap-2.5 p-3 bg-white border-2 border-[#1F2A44] rounded-[16px] shadow-[3px_3px_0_#1F2A44]">
+                      <span className="inline-flex items-center self-start sm:self-center gap-1.5 px-3 py-1 rounded-full bg-[#F08C83] border-2 border-[#1F2A44] text-[11px] font-extrabold text-[#1F2A44] shrink-0 tabular-nums-expressive">
+                        <Mic className="w-3.5 h-3.5" />
+                        Voice note · {audioDuration}s
+                      </span>
+                      <audio controls src={audioPreviewUrl} className="w-full sm:flex-1 h-9 min-w-0" />
+                    </div>
+                  )}
                 </div>
               )}
-              {audioPreviewUrl && (
-                <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F08C83] border border-[#1F2A44] text-xs font-bold">
-                  <Mic className="w-3.5 h-3.5" /> Voice note attached ({audioDuration}s)
+
+              {signature && (
+                <p className="font-hand text-2xl sm:text-3xl text-[#1F2A44] pt-3 border-t border-[#1F2A44]/15 break-words">
+                  — {signature}
                 </p>
               )}
-              {signature && <p className="font-hand text-2xl text-[#1F2A44] pt-2">— {signature}</p>}
             </div>
 
             <div className="space-y-2.5">
