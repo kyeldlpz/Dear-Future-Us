@@ -334,11 +334,11 @@ create or replace function public.accept_capsule_invitation(
 returns uuid
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_user_id uuid := auth.uid();
-  v_token_hash text := encode(digest(p_token, 'sha256'), 'hex');
+  v_token_hash text := encode(extensions.digest(convert_to(p_token, 'UTF8'), 'sha256'::text), 'hex');
   v_inv public.capsule_invitations%rowtype;
 begin
   if v_user_id is null then

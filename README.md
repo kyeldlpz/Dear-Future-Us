@@ -79,6 +79,7 @@ If you want to host your own instance, the app runs on Next.js (App Router), Typ
    - `supabase/migrations/0001_initial_schema.sql`
    - `supabase/migrations/0002_storage_policies.sql`
    - `supabase/migrations/0003_voice_notes_and_health.sql`
+   - `supabase/migrations/0004_fix_pgcrypto_digest.sql`
 
 4. **Configure Auth in Supabase**  
    Enable Email authentication (Magic Link / Password) and add `{YOUR_URL}/auth/callback` to **Authentication → URL Configuration → Redirect URLs**.
