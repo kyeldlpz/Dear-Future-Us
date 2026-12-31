@@ -32,6 +32,26 @@ function AuthFormInner() {
     setErrorPopup(msg);
   };
 
+  const passwordCriteria = [
+    { id: "len", label: "At least 8 characters", met: password.length >= 8 },
+    { id: "upper", label: "One uppercase letter (A–Z)", met: /[A-Z]/.test(password) },
+    { id: "lower", label: "One lowercase letter (a–z)", met: /[a-z]/.test(password) },
+    { id: "num", label: "One number (0–9)", met: /\d/.test(password) },
+    { id: "sym", label: "One symbol (e.g. !@#$%)", met: /[^A-Za-z0-9\s]/.test(password) },
+  ];
+  const metCount = passwordCriteria.filter((c) => c.met).length;
+  const unmetCriteria = passwordCriteria.filter((c) => !c.met);
+  const strengthMeta =
+    metCount <= 1
+      ? { label: "Weak", color: "#C8322B" }
+      : metCount <= 2
+        ? { label: "Fair", color: "#F08C83" }
+        : metCount <= 3
+          ? { label: "Getting there", color: "#F2D35B" }
+          : metCount === 4
+            ? { label: "Almost there", color: "#85CED1" }
+            : { label: "Strong", color: "#2A7F9E" };
+
   const validateAuthFields = (): string | null => {
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
@@ -48,7 +68,10 @@ function AuthFormInner() {
       if (!password) {
         return "Please enter your password.";
       }
-      if (password.trim().length < 6) {
+      if (isSignUp && unmetCriteria.length > 0) {
+        return `Password still needs: ${unmetCriteria.map((c) => c.label.toLowerCase()).join(", ")}.`;
+      }
+      if (!isSignUp && password.trim().length < 6) {
         return "Password must be at least 6 characters long (not just spaces).";
       }
     }
@@ -200,20 +223,68 @@ function AuthFormInner() {
           </div>
 
           {mode === "password" && (
-            <div className="space-y-1.5">
-              <label htmlFor="password" className="block text-xs font-bold uppercase tracking-[0.08em] text-forest">
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
-                className="w-full min-h-[48px] px-3.5 bg-parchment border border-forest/25 rounded-[3px] text-sm text-forest focus:border-forest outline-none"
-              />
+            <div className="space-y-2.5">
+              <div className="space-y-1.5">
+                <label htmlFor="password" className="block text-xs font-bold uppercase tracking-[0.08em] text-forest">
+                  Password
+                </label>
+                <input
+                  id="password"
+                  type="password"
+                  required
+                  minLength={isSignUp ? 8 : 6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={isSignUp ? "Create a strong password" : "Enter your password"}
+                  className="w-full min-h-[48px] px-3.5 bg-parchment border border-forest/25 rounded-[3px] text-sm text-forest focus:border-forest outline-none"
+                />
+              </div>
+
+              {isSignUp && password.length > 0 && (
+                <div className="p-3 bg-[#FFFDF8] border-2 border-[#1F2A44]/20 rounded-[12px] space-y-2.5">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#1F2A44]">
+                      <span>Password strength</span>
+                      <span style={{ color: strengthMeta.color === "#F2D35B" ? "#8A6D0B" : strengthMeta.color }}>
+                        {strengthMeta.label} ({metCount}/5)
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1">
+                      {[0, 1, 2, 3, 4].map((idx) => (
+                        <span
+                          key={idx}
+                          className="h-1.5 rounded-full transition-colors duration-200"
+                          style={{
+                            backgroundColor: idx < metCount ? strengthMeta.color : "rgba(31,42,68,0.12)",
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {unmetCriteria.length > 0 ? (
+                    <div className="space-y-1">
+                      <p className="text-[11px] font-bold text-[#1F2A44]/70">Still needed:</p>
+                      <ul className="space-y-1">
+                        {unmetCriteria.map((c) => (
+                          <li
+                            key={c.id}
+                            className="flex items-center gap-1.5 text-xs font-medium text-[#7A1D18]"
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#C8322B] shrink-0" />
+                            <span>{c.label}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-[#2A7F9E]">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      All password criteria met!
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
