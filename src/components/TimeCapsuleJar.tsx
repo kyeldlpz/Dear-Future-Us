@@ -35,7 +35,7 @@ export const JAR_PALETTES: JarPalette[] = [
     glassStart: "#CFE8E2",
     glassMid: "#85CED1",
     glassEnd: "#2A7F9E",
-    stageBg: "#85CED1",
+    stageBg: "#F7EBD8", // Sunscreen cream — makes Aqua jar pop
     lidHex: "#1F2A44",
     bowHex: "#3A4969",
     knobHex: "#F2C44B",
@@ -47,7 +47,7 @@ export const JAR_PALETTES: JarPalette[] = [
     glassStart: "#85CED1",
     glassMid: "#2A7F9E",
     glassEnd: "#1F2A44",
-    stageBg: "#CFE8E2",
+    stageBg: "#F7EBD8", // Sunscreen cream — makes Deep Teal jar pop
     lidHex: "#1F2A44",
     bowHex: "#F2D35B",
     knobHex: "#C8322B",
@@ -59,7 +59,7 @@ export const JAR_PALETTES: JarPalette[] = [
     glassStart: "#FAF0C6",
     glassMid: "#F2D35B",
     glassEnd: "#C99824",
-    stageBg: "#F2D35B",
+    stageBg: "#CFE8E2", // Chlorine seafoam — makes Yellow jar pop
     lidHex: "#1F2A44",
     bowHex: "#2A7F9E",
     knobHex: "#F2C44B",
@@ -71,7 +71,7 @@ export const JAR_PALETTES: JarPalette[] = [
     glassStart: "#FBD4CF",
     glassMid: "#F08C83",
     glassEnd: "#C8322B",
-    stageBg: "#F08C83",
+    stageBg: "#CFE8E2", // Chlorine seafoam — makes Coral jar pop
     lidHex: "#1F2A44",
     bowHex: "#3A4969",
     knobHex: "#F2C44B",
