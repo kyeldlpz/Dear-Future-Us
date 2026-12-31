@@ -52,7 +52,7 @@
   --color-ink-muted: var(--ink-muted);
 
   --font-display: var(--font-fraunces), Georgia, serif;
-  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-sans: var(--font-allo), system-ui, sans-serif;
   --font-hand: var(--font-caveat), cursive;
 }
 
@@ -64,7 +64,8 @@ html {
 }
 
 body {
-  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  font-family: var(--font-allo), system-ui, sans-serif;
+  font-optical-sizing: auto;
   background-color: var(--parchment);
   color: var(--ink);
   min-height: 100svh;

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, DM_Sans, Caveat } from "next/font/google";
+import { Fraunces, Caveat } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -9,10 +10,10 @@ const fraunces = Fraunces({
   axes: ["opsz", "SOFT"],
 });
 
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  variable: "--font-dm-sans",
-  weight: ["300", "400", "500", "600", "700", "800"],
+const allo = localFont({
+  src: "./fonts/AlloVariableFriendly.woff2",
+  variable: "--font-allo",
+  weight: "100 900",
   display: "swap",
 });
 
@@ -43,7 +44,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${dmSans.variable} ${caveat.variable}`}
+      className={`${fraunces.variable} ${allo.variable} ${caveat.variable}`}
     >
       <body
         suppressHydrationWarning
