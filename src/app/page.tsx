@@ -10,7 +10,7 @@ import {
   getJarPalette,
   type JarNoteItem,
 } from "@/components/TimeCapsuleJar";
-import { NoteTypeStickers } from "@/components/NoteTypeStickers";
+import { StickerArt, STICKER_PACK } from "@/components/IllustratedStickers";
 import type { ContributionCategoryId } from "@/lib/constants";
 
 const INITIAL_DEMO_NOTES: JarNoteItem[] = [
@@ -25,6 +25,7 @@ const INITIAL_DEMO_NOTES: JarNoteItem[] = [
 export default function HomePage() {
   const [heroTheme, setHeroTheme] = useState("heirloom-apothecary");
   const [notes, setNotes] = useState<JarNoteItem[]>(INITIAL_DEMO_NOTES);
+  const [justAdded, setJustAdded] = useState<string | null>(null);
   const palette = getJarPalette(heroTheme);
 
   const handleDropSticker = (category: ContributionCategoryId, label: string) => {
@@ -37,50 +38,96 @@ export default function HomePage() {
         label,
       },
     ]);
+    setJustAdded(label);
+    window.setTimeout(() => setJustAdded(null), 1500);
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7EBD8] text-[#1F2A44]">
       <SiteHeader />
 
-      <main className="flex-1">
-        {/* STUDIO-CENTERED 3D HERO WITH INTERACTIVE NOTE-TYPE STICKERS */}
+      <main className="flex-1 px-3 sm:px-6 lg:px-8 pt-5 pb-16 space-y-6 max-w-7xl mx-auto w-full">
+        {/* FRAMED STICKER-CLUB HERO CARD (Zero overlap! Clean varied-size vinyl stickers!) */}
         <section
-          className="relative w-full border-b-2 border-[#1F2A44] transition-colors duration-700 overflow-x-clip"
-          style={{
-            background: `radial-gradient(circle at 50% 42%, #FFFDF8 0%, ${palette.stageBg} 90%)`,
-          }}
+          className="rounded-[28px] border-2 border-[#1F2A44] p-6 sm:p-10 lg:p-12 transition-colors duration-500 overflow-hidden"
+          style={{ backgroundColor: palette.stageBg === "#F7EBD8" ? "#85CED1" : "#CFE8E2" }}
         >
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10 py-10 sm:py-14 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-4 items-center min-h-[calc(100svh-7rem)]">
-            {/* LEFT RAIL */}
-            <div className="lg:col-span-3 space-y-5 order-2 lg:order-1 text-center lg:text-left relative z-30">
-              <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.02] text-[#1F2A44]">
-                Dear Future Us
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            {/* LEFT: Clean sticker row ABOVE bold white-outlined headline */}
+            <div className="lg:col-span-6 space-y-6 text-left">
+              {/* Deliberate varied-size illustrated sticker cluster (ZERO overlap with headline!) */}
+              <div className="flex items-end gap-2 sm:gap-3 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => handleDropSticker("resolutions", "Resolutions")}
+                  className="w-16 h-16 sm:w-20 sm:h-20 -rotate-6 hover:scale-110 transition-transform cursor-pointer"
+                  aria-label="Drop Resolutions ticket"
+                >
+                  <StickerArt id="resolutions" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDropSticker("future_self", "Future Self")}
+                  className="w-12 h-12 sm:w-14 sm:h-14 rotate-6 hover:scale-110 transition-transform cursor-pointer mb-1"
+                  aria-label="Drop Future Self ticket"
+                >
+                  <StickerArt id="future_self" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDropSticker("delulu", "Delulu")}
+                  className="w-20 h-20 sm:w-24 sm:h-24 rotate-3 hover:scale-110 transition-transform cursor-pointer"
+                  aria-label="Drop Delulu ticket"
+                >
+                  <StickerArt id="delulu" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDropSticker("predictions", "Predictions")}
+                  className="w-14 h-14 sm:w-16 sm:h-16 -rotate-12 hover:scale-110 transition-transform cursor-pointer mb-2"
+                  aria-label="Drop Predictions ticket"
+                >
+                  <StickerArt id="predictions" />
+                </button>
+              </div>
+
+              {/* Bold white-outlined die-cut headline matching reference sticker club vibe */}
+              <h1
+                className="font-display text-[clamp(2.8rem,6.5vw,4.9rem)] font-bold leading-[0.96] tracking-[-0.04em] text-[#1F2A44]"
+                style={{
+                  paintOrder: "stroke fill",
+                  WebkitTextStroke: "10px #FFFFFF",
+                  filter: "drop-shadow(0 6px 0 rgba(31,42,68,0.12))",
+                }}
+              >
+                Seal it for
+                <br />
+                tomorrow.
               </h1>
-              <p className="text-sm sm:text-[15px] leading-relaxed text-[#1F2A44]/75 max-w-[30ch] mx-auto lg:mx-0">
-                Save resolutions, inside jokes, predictions, and letters in one shared 3D glass jar. Tap any sticker to drop a ticket inside.
+
+              <p className="text-sm sm:text-base font-medium leading-relaxed text-[#1F2A44] max-w-[40ch]">
+                A little piece of today, saved for tomorrow. Collect your barkada’s memories inside one real 3D glass jar.
               </p>
-              <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-start gap-2.5 pt-1">
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="/create"
-                  className="inline-flex items-center justify-center gap-2 px-7 py-3.5 min-h-[48px] rounded-full bg-[#1F2A44] text-[#F7EBD8] text-xs font-extrabold uppercase tracking-[0.08em] hover:bg-[#C8322B] transition-colors"
+                  className="inline-flex items-center justify-center gap-2 px-7 py-3.5 min-h-[50px] rounded-full bg-[#1F2A44] text-[#F7EBD8] border-2 border-[#1F2A44] text-sm font-extrabold hover:bg-[#C8322B] transition-colors shadow-sm"
                 >
                   Create a Jar
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/join"
-                  className="inline-flex items-center justify-center px-6 py-3 min-h-[44px] rounded-full border border-[#1F2A44]/30 text-[#1F2A44] text-xs font-bold uppercase tracking-[0.08em] hover:border-[#1F2A44] transition-colors"
+                  className="inline-flex items-center justify-center px-7 py-3.5 min-h-[50px] rounded-full bg-white text-[#1F2A44] border-2 border-[#1F2A44] text-sm font-bold hover:bg-[#F2D35B] transition-colors"
                 >
                   Join with Invite
                 </Link>
               </div>
             </div>
 
-            {/* CENTER STAGE: Floating 3D Jar surrounded by clickable die-cut stickers */}
-            <div className="lg:col-span-6 order-1 lg:order-2 flex flex-col items-center relative py-4 lg:py-8">
-              <NoteTypeStickers mode="orbit" onSelect={handleDropSticker} />
-
+            {/* RIGHT: Real 3D Glass Jar + clean swatches */}
+            <div className="lg:col-span-6 flex flex-col items-center">
               <TimeCapsuleJar
                 notes={notes}
                 jarTheme={heroTheme}
@@ -90,111 +137,87 @@ export default function HomePage() {
                 label="2027"
               />
 
-              <p className="mt-6 relative z-30 font-display italic text-base sm:text-lg text-[#1F2A44]/85 text-center">
-                A little piece of today, saved for tomorrow.
-              </p>
-
-              {/* Mobile / Tablet compact clickable sticker strip */}
-              <div className="lg:hidden mt-5 w-full max-w-md">
-                <NoteTypeStickers mode="strip" onSelect={handleDropSticker} />
-              </div>
-            </div>
-
-            {/* RIGHT RAIL: Year + Glass Swatch Circles */}
-            <div className="lg:col-span-3 order-3 flex flex-col items-center lg:items-end space-y-5 text-center lg:text-right relative z-30">
-              <div>
-                <p className="font-display text-5xl sm:text-6xl font-bold tracking-[-0.04em] text-[#1F2A44] tabular-nums-expressive leading-none">
-                  2027
-                </p>
-                <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#1F2A44]/60 mt-1.5 tabular-nums-expressive">
-                  {notes.length} {notes.length === 1 ? "note" : "notes"} sealed inside
-                </p>
-              </div>
-
-              <div className="space-y-2.5 flex flex-col items-center lg:items-end">
-                <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#1F2A44]/65">
-                  Choose your glass
-                </p>
-                <div className="flex items-center gap-2.5">
-                  {JAR_PALETTES.map((p) => {
-                    const active = heroTheme === p.id;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => setHeroTheme(p.id)}
-                        aria-label={`Select ${p.name}`}
-                        className={`w-9 h-9 rounded-full border-2 transition-all cursor-pointer ${
-                          active
-                            ? "border-[#1F2A44] scale-110 ring-2 ring-[#F2D35B] ring-offset-2"
-                            : "border-[#1F2A44]/25 hover:border-[#1F2A44]"
-                        }`}
-                        style={{
-                          background: `radial-gradient(circle at 35% 30%, ${p.glassStart}, ${p.glassEnd})`,
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-                <p className="text-xs font-semibold text-[#1F2A44]/80">{palette.name}</p>
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5 bg-white border-2 border-[#1F2A44] px-4 py-2 rounded-full shadow-[3px_3px_0_#1F2A44]">
+                {JAR_PALETTES.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setHeroTheme(p.id)}
+                    aria-label={`Select ${p.name}`}
+                    className={`w-6 h-6 rounded-full border-2 border-[#1F2A44] transition-transform cursor-pointer ${
+                      heroTheme === p.id ? "scale-115 ring-2 ring-[#F2D35B]" : "opacity-80 hover:opacity-100"
+                    }`}
+                    style={{
+                      background: `radial-gradient(circle at 35% 30%, ${p.glassStart}, ${p.glassEnd})`,
+                    }}
+                  />
+                ))}
+                <span className="pl-2 border-l-2 border-[#1F2A44]/15 text-[11px] font-extrabold uppercase tracking-[0.06em] tabular-nums-expressive">
+                  {justAdded ? `+ ${justAdded}!` : `${notes.length} notes · drag to spin`}
+                </span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* HOW IT WORKS */}
-        <section id="how-it-works" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-          <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#1F2A44] mb-10">
-            THREE STEPS. ZERO FRICTION.
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {[
-              { tag: "01 · WHO", title: "Pick your people", desc: "Choose an occasion — New Year, Barkada, Future Self, Family, or Graduation — and name the tag.", bg: "#CFE8E2", text: "#1F2A44" },
-              { tag: "02 · WHEN", title: "Set your unlock date", desc: "Pick a preset or enter any custom close and reveal date/time manually in Manila time.", bg: "#F2D35B", text: "#1F2A44" },
-              { tag: "03 · LOOK", title: "Customize your 3D jar", desc: "Spin the glass jar in 360°, pick your poolside tint, toggle the bow, and share your invite link.", bg: "#2A7F9E", text: "#F7EBD8" },
-            ].map((item) => (
-              <div
-                key={item.tag}
-                style={{ backgroundColor: item.bg, color: item.text }}
-                className="border-2 border-[#1F2A44] rounded-[24px] p-7 shadow-[5px_5px_0_#1F2A44] space-y-3"
+        {/* YELLOW STICKER PICKER SECTION (Directly matching 2nd reference image bottom block!) */}
+        <section
+          id="stickers"
+          className="rounded-[28px] border-2 border-[#1F2A44] bg-[#F2D35B] p-6 sm:p-10 space-y-6"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-xs font-extrabold uppercase tracking-[0.1em] text-[#1F2A44]/75">
+                Pick &amp; Drop
+              </p>
+              <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.02] text-[#1F2A44]">
+                Pick one, pick all ten, don’t pick favourites.
+              </h2>
+            </div>
+            <p className="text-xs sm:text-sm font-semibold text-[#1F2A44]/80 max-w-[30ch]">
+              Tap any sticker to drop a matching ticket into the 3D jar above.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4">
+            {STICKER_PACK.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  handleDropSticker(item.id, item.label);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="group bg-[#FFFDF8] border-2 border-[#1F2A44] rounded-[20px] p-4 flex flex-col items-center gap-2 hover:-translate-y-1 hover:shadow-[4px_4px_0_#1F2A44] transition-all cursor-pointer"
               >
-                <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] opacity-85">{item.tag}</p>
-                <h3 className="font-display text-2xl font-bold tracking-tight">{item.title}</h3>
-                <p className="text-sm font-medium leading-relaxed opacity-90">{item.desc}</p>
-              </div>
+                <div className="w-20 h-20 sm:w-24 sm:h-24 group-hover:scale-105 group-hover:rotate-3 transition-transform">
+                  <StickerArt id={item.id} />
+                </div>
+                <span className="text-xs font-extrabold uppercase tracking-[0.05em] text-[#1F2A44]">
+                  {item.label}
+                </span>
+              </button>
             ))}
           </div>
         </section>
 
-        {/* FINAL CTA */}
-        <section className="mx-auto max-w-3xl px-4 sm:px-6 pb-20 pt-4 text-center space-y-6">
-          <h2 className="font-display text-4xl sm:text-5xl font-bold tracking-[-0.04em] text-[#1F2A44]">
-            READY TO SEAL 2027?
-          </h2>
-          <Link
-            href="/create"
-            className="group relative mx-auto flex items-center justify-between gap-4 max-w-xl w-full pl-5 pr-4 py-4 sm:py-5 rounded-[28px] border-2 border-[#1F2A44] text-left shadow-[0_12px_28px_rgba(31,42,68,0.18)] hover:-translate-y-0.5 transition-all"
-            style={{
-              background: "linear-gradient(135deg, #F8ACA3 0%, #F08C83 55%, #C8322B 100%)",
-            }}
-          >
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="w-12 h-14 sm:w-14 sm:h-16 rounded-[18px] bg-white/30 backdrop-blur-sm border border-white/60 flex items-center justify-center shrink-0 shadow-inner">
-                <span className="text-2xl leading-none text-white drop-shadow-sm">♥</span>
-              </div>
-              <div className="min-w-0">
-                <p className="font-display text-2xl sm:text-3xl font-bold text-[#1F2A44] leading-tight">
-                  Create a Jar
-                </p>
-                <p className="text-xs sm:text-sm font-medium text-[#1F2A44]/85 truncate">
-                  Free, and ready to share in a minute.
-                </p>
-              </div>
+        {/* HOW IT WORKS */}
+        <section id="how-it-works" className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
+          {[
+            { tag: "01 · WHO", title: "Pick your people", desc: "Choose an occasion — New Year, Barkada, Future Self, Graduation, or Christmas — and name the tag.", bg: "#CFE8E2", text: "#1F2A44" },
+            { tag: "02 · WHEN", title: "Set your unlock date", desc: "Pick a preset or enter any custom close and reveal date/time manually in Manila time.", bg: "#FFFDF8", text: "#1F2A44" },
+            { tag: "03 · LOOK", title: "Customize your 3D jar", desc: "Spin the glass jar in 360°, choose your glass tint, toggle the bow, and share your invite link.", bg: "#2A7F9E", text: "#F7EBD8" },
+          ].map((item) => (
+            <div
+              key={item.tag}
+              style={{ backgroundColor: item.bg, color: item.text }}
+              className="border-2 border-[#1F2A44] rounded-[24px] p-7 shadow-[5px_5px_0_#1F2A44] space-y-2.5"
+            >
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] opacity-85">{item.tag}</p>
+              <h3 className="font-display text-2xl font-bold tracking-tight">{item.title}</h3>
+              <p className="text-sm font-medium leading-relaxed opacity-90">{item.desc}</p>
             </div>
-            <span className="w-11 h-11 rounded-full bg-white/55 border border-white/80 inline-flex items-center justify-center text-[#1F2A44] shrink-0 group-hover:translate-x-0.5 transition-transform">
-              <ArrowRight className="w-5 h-5" />
-            </span>
-          </Link>
+          ))}
         </section>
       </main>
 
