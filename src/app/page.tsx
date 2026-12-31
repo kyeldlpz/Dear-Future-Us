@@ -150,7 +150,7 @@ export default function HomePage() {
       </main>
 
       <footer className="bg-[#1F2A44] text-[#F7EBD8]/80 py-8 text-center text-xs font-bold uppercase tracking-[0.1em]">
-        Dear Future Us · Aqua Splash Poolside Edition
+        Dear Future Us
       </footer>
     </div>
   );
