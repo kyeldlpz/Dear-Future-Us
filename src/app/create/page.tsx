@@ -305,7 +305,7 @@ export default function CreateCapsulePage() {
       <main className="relative z-10 flex-1 mx-auto w-full max-w-7xl px-4 sm:px-8 py-6 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         {/* LEFT: Full-bleed Live 3D WebGL Jar Stage */}
         <section className="lg:col-span-7 flex flex-col items-center justify-center relative py-2 lg:py-6">
-          <div className={occasionTheme.textTone === "light" ? "[&>div>p]:text-white/90" : ""}>
+          <div className={occasionTheme.textTone === "light" ? "[&>div>p:last-child]:text-white/90" : ""}>
             <TimeCapsuleJar
               notes={PREVIEW_NOTES}
               jarTheme={jarTheme}

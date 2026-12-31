@@ -877,28 +877,29 @@ export function TimeCapsuleJar({
             aria-label={`3D time capsule jar with ${notes.length} notes`}
           />
         )}
-
-        {tagTitle && (
-          <div className="absolute bottom-4 right-1 sm:right-0 z-10 rotate-[2deg] bg-[#F7EBD8] border-2 border-[#1F2A44] rounded-[16px] px-3.5 py-2.5 shadow-[4px_4px_0_#1F2A44] min-w-[175px] max-w-[230px] pointer-events-none">
-            <p className="text-xs font-extrabold uppercase tracking-tight text-[#1F2A44] leading-snug break-words">
-              {tagTitle}
-            </p>
-            {tagSubtitle && (
-              <p className="text-[11px] font-medium text-[#1F2A44]/75 leading-snug mt-0.5 break-words">
-                {tagSubtitle}
-              </p>
-            )}
-            {tagDate && (
-              <p className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#1F2A44] mt-1.5 bg-[#F2D35B] px-1.5 py-0.5 rounded-[4px] inline-block tabular-nums-expressive whitespace-nowrap">
-                Opens {tagDate}
-              </p>
-            )}
-          </div>
-        )}
       </div>
 
+      {/* Placed cleanly beneath the jar so 100% of the glass & tickets stay unobstructed with zero ellipses */}
+      {tagTitle && (
+        <div className="mt-3 z-10 bg-[#F7EBD8] border-2 border-[#1F2A44] rounded-[18px] px-4 py-3 shadow-[4px_4px_0_#1F2A44] max-w-[360px] w-full text-center pointer-events-none">
+          <p className="text-xs sm:text-sm font-extrabold uppercase tracking-tight text-[#1F2A44] leading-snug break-words">
+            {tagTitle}
+          </p>
+          {tagSubtitle && (
+            <p className="text-[11px] sm:text-xs font-medium text-[#1F2A44]/75 leading-snug mt-0.5 break-words">
+              {tagSubtitle}
+            </p>
+          )}
+          {tagDate && (
+            <p className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#1F2A44] mt-1.5 bg-[#F2D35B] px-2.5 py-0.5 rounded-full inline-block tabular-nums-expressive whitespace-nowrap">
+              Opens {tagDate}
+            </p>
+          )}
+        </div>
+      )}
+
       {showCountTag && (
-        <p className="mt-4 text-xs font-bold uppercase tracking-[0.08em] text-[#1F2A44]/85 text-center tabular-nums-expressive">
+        <p className="mt-3 text-xs font-bold uppercase tracking-[0.08em] text-[#1F2A44]/85 text-center tabular-nums-expressive">
           Drag to spin · {notes.length} {notes.length === 1 ? "note" : "notes"}
         </p>
       )}
