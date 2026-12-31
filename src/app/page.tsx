@@ -2,83 +2,148 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Lock, Users } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
-import { LandingJarShowcase } from "@/components/LandingJarShowcase";
-import { getJarPalette } from "@/components/TimeCapsuleJar";
+import {
+  TimeCapsuleJar,
+  JAR_PALETTES,
+  getJarPalette,
+  type JarNoteItem,
+} from "@/components/TimeCapsuleJar";
 import { CONTRIBUTION_CATEGORIES } from "@/lib/constants";
+
+const INITIAL_DEMO_NOTES: JarNoteItem[] = [
+  { id: "d1", category: "resolutions", placement_seed: 10123 },
+  { id: "d2", category: "future_self", placement_seed: 20481 },
+  { id: "d3", category: "career", placement_seed: 33912 },
+  { id: "d4", category: "delulu", placement_seed: 44107 },
+  { id: "d5", category: "predictions", placement_seed: 51209 },
+  { id: "d6", category: "barkada_message", placement_seed: 67813 },
+];
 
 export default function HomePage() {
   const [heroTheme, setHeroTheme] = useState("heirloom-apothecary");
+  const [notes, setNotes] = useState<JarNoteItem[]>(INITIAL_DEMO_NOTES);
   const palette = getJarPalette(heroTheme);
+
+  const handleDropNote = () => {
+    const nextCat =
+      CONTRIBUTION_CATEGORIES[notes.length % CONTRIBUTION_CATEGORIES.length]!;
+    setNotes((prev) => [
+      ...prev,
+      {
+        id: `demo-${prev.length + 1}`,
+        category: nextCat.id,
+        placement_seed: (prev.length + 1) * 19381 + 77,
+      },
+    ]);
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7EBD8] text-[#1F2A44]">
       <SiteHeader />
 
       <main className="flex-1">
-        {/* AQUA SPLASH, POOLSIDE 3D HERO */}
+        {/* STUDIO-CENTERED 3D HERO (Left copy · Center 3D Jar · Right year & swatches) */}
         <section
-          className="w-full border-b-2 border-[#1F2A44] transition-colors duration-500"
-          style={{ backgroundColor: palette.stageBg }}
+          className="relative w-full border-b-2 border-[#1F2A44] transition-colors duration-700"
+          style={{
+            background: `radial-gradient(circle at 50% 42%, #FFFDF8 0%, ${palette.stageBg} 90%)`,
+          }}
         >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 order-1">
-              <LandingJarShowcase
-                jarTheme={heroTheme}
-                onThemeChange={setHeroTheme}
-              />
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10 py-10 sm:py-14 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-4 items-center min-h-[calc(100svh-7rem)]">
+            {/* LEFT RAIL */}
+            <div className="lg:col-span-3 space-y-5 order-2 lg:order-1 text-center lg:text-left">
+              <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.02] text-[#1F2A44]">
+                Dear Future Us
+              </h1>
+              <p className="text-sm sm:text-[15px] leading-relaxed text-[#1F2A44]/75 max-w-[30ch] mx-auto lg:mx-0">
+                Save resolutions, inside jokes, predictions, and letters in one shared 3D glass jar until your chosen reveal date.
+              </p>
+              <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-start gap-2.5 pt-1">
+                <Link
+                  href="/create"
+                  className="inline-flex items-center justify-center gap-2 px-7 py-3.5 min-h-[48px] rounded-full bg-[#1F2A44] text-[#F7EBD8] text-xs font-extrabold uppercase tracking-[0.08em] hover:bg-[#C8322B] transition-colors"
+                >
+                  Create a Jar
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+                <Link
+                  href="/join"
+                  className="inline-flex items-center justify-center px-6 py-3 min-h-[44px] rounded-full border border-[#1F2A44]/30 text-[#1F2A44] text-xs font-bold uppercase tracking-[0.08em] hover:border-[#1F2A44] transition-colors"
+                >
+                  Join with Invite
+                </Link>
+              </div>
             </div>
 
-            <div className="lg:col-span-5 order-2">
-              <div className="bg-[#F7EBD8] border-2 border-[#1F2A44] rounded-[28px] p-7 sm:p-9 shadow-[6px_6px_0_#1F2A44] space-y-6">
-                <div className="border-b-2 border-[#1F2A44] pb-4 space-y-1.5">
-                  <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[0.98] text-[#1F2A44]">
-                    DEAR FUTURE US
-                  </h1>
-                  <p className="text-sm font-semibold text-[#C8322B]">
-                    A little piece of today, saved for tomorrow.
-                  </p>
-                </div>
+            {/* CENTER STAGE: Floating 3D Jar */}
+            <div className="lg:col-span-6 order-1 lg:order-2 flex flex-col items-center">
+              <TimeCapsuleJar
+                notes={notes}
+                jarTheme={heroTheme}
+                size="lg"
+                interactive3D
+                showCountTag={false}
+                label="2027"
+              />
+              <p className="mt-2 font-display italic text-base sm:text-lg text-[#1F2A44]/80 text-center">
+                A little piece of today, saved for tomorrow.
+              </p>
+            </div>
 
-                <p className="text-sm leading-relaxed text-[#1F2A44]/85">
-                  Collect your barkada’s resolutions, delulu manifestations, predictions,
-                  and honest letters inside one real 3D glass jar. Sealed on the server
-                  until the reveal date you pick.
+            {/* RIGHT RAIL: Year + Glass Swatch Circles + Drop Note */}
+            <div className="lg:col-span-3 order-3 flex flex-col items-center lg:items-end space-y-5 text-center lg:text-right">
+              <div>
+                <p className="font-display text-5xl sm:text-6xl font-bold tracking-[-0.04em] text-[#1F2A44] tabular-nums-expressive leading-none">
+                  2027
                 </p>
-
-                <div className="space-y-2.5">
-                  <Link
-                    href="/create"
-                    className="w-full inline-flex items-center justify-center gap-2 min-h-[54px] bg-[#F2D35B] text-[#1F2A44] border-2 border-[#1F2A44] rounded-full text-sm font-extrabold uppercase tracking-[0.06em] hover:bg-[#1F2A44] hover:text-[#F2D35B] transition-colors"
-                  >
-                    Create a Jar
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                  <Link
-                    href="/join"
-                    className="w-full inline-flex items-center justify-center min-h-[50px] bg-white text-[#1F2A44] border-2 border-[#1F2A44] rounded-full text-sm font-bold uppercase tracking-[0.06em] hover:bg-[#CFE8E2] transition-colors"
-                  >
-                    Join with Invite
-                  </Link>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1F2A44]/15 text-[11px] font-bold uppercase tracking-[0.05em] text-[#1F2A44]/75">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-[#2A7F9E]" />
-                    Custom reveal date
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5 text-[#C8322B]" />
-                    Invite-only link
-                  </span>
-                </div>
+                <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#1F2A44]/60 mt-1.5 tabular-nums-expressive">
+                  {notes.length} {notes.length === 1 ? "note" : "notes"} sealed inside
+                </p>
               </div>
+
+              <div className="space-y-2.5 flex flex-col items-center lg:items-end">
+                <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#1F2A44]/65">
+                  Choose your glass
+                </p>
+                <div className="flex items-center gap-2.5">
+                  {JAR_PALETTES.map((p) => {
+                    const active = heroTheme === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setHeroTheme(p.id)}
+                        aria-label={`Select ${p.name}`}
+                        className={`w-9 h-9 rounded-full border-2 transition-all cursor-pointer ${
+                          active
+                            ? "border-[#1F2A44] scale-110 ring-2 ring-[#F2D35B] ring-offset-2"
+                            : "border-[#1F2A44]/25 hover:border-[#1F2A44]"
+                        }`}
+                        style={{
+                          background: `radial-gradient(circle at 35% 30%, ${p.glassStart}, ${p.glassEnd})`,
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+                <p className="text-xs font-semibold text-[#1F2A44]/80">{palette.name}</p>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleDropNote}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/85 border border-[#1F2A44]/25 text-xs font-bold uppercase tracking-[0.06em] text-[#1F2A44] hover:border-[#1F2A44] transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Drop a sample note
+              </button>
             </div>
           </div>
         </section>
 
-        {/* HOW IT WORKS — Poolside color blocks */}
+        {/* HOW IT WORKS */}
         <section id="how-it-works" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
           <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#1F2A44] mb-10">
             THREE STEPS. ZERO FRICTION.
@@ -102,7 +167,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* CATEGORIES */}
+        {/* NOTE TYPES */}
         <section id="categories" className="bg-[#CFE8E2] border-y-2 border-[#1F2A44] py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#1F2A44] mb-10">
@@ -131,7 +196,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* FINAL CTA — Tactile glossy pill button inspired by reference */}
+        {/* FINAL CTA */}
         <section className="mx-auto max-w-3xl px-4 sm:px-6 py-20 text-center space-y-6">
           <h2 className="font-display text-4xl sm:text-5xl font-bold tracking-[-0.04em] text-[#1F2A44]">
             READY TO SEAL 2027?
