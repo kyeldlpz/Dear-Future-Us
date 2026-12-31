@@ -206,6 +206,7 @@ export function TimeCapsuleJar({
   jarTheme = "heirloom-apothecary",
   lidOpen = false,
   introSequence = false,
+  onNoteClick,
   size = "lg",
   className,
   showCountTag = false,
@@ -227,6 +228,8 @@ export function TimeCapsuleJar({
   lidOpenRef.current = lidOpen;
   const showBowRef = useRef(showBow);
   showBowRef.current = showBow;
+  const onNoteClickRef = useRef(onNoteClick);
+  onNoteClickRef.current = onNoteClick;
 
   const sceneRefs = useRef<{
     fresnelUniforms?: {
@@ -562,6 +565,13 @@ export function TimeCapsuleJar({
           faceMat,
           faceMat,
         ]);
+        ticketMesh.userData.noteItem = {
+          id: n.id,
+          category: n.category,
+          placement_seed: n.placement_seed,
+          is_mine: n.is_mine,
+          label: n.label,
+        } satisfies JarNoteItem;
         // Integer renderOrder guarantees zero fractional-sort flicker across WebGL passes
         ticketMesh.renderOrder = 10 + idx;
         g.add(ticketMesh);
@@ -614,8 +624,13 @@ export function TimeCapsuleJar({
     };
     syncNotes();
 
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+
     const motion = {
       dragging: false,
+      downX: 0,
+      downY: 0,
       lastX: 0,
       lastY: 0,
       vRotY: 0,
@@ -625,8 +640,10 @@ export function TimeCapsuleJar({
     };
 
     const onDown = (e: PointerEvent) => {
-      if (!interactive3D) return;
+      if (!interactive3D && !onNoteClickRef.current) return;
       motion.dragging = true;
+      motion.downX = e.clientX;
+      motion.downY = e.clientY;
       motion.lastX = e.clientX;
       motion.lastY = e.clientY;
     };
@@ -651,7 +668,22 @@ export function TimeCapsuleJar({
       }
     };
 
-    const onUp = () => {
+    const onUp = (e: PointerEvent) => {
+      if (motion.dragging && onNoteClickRef.current) {
+        const moved = Math.hypot(e.clientX - motion.downX, e.clientY - motion.downY);
+        // Trigger note open only on a clean tap/click (< 6px drag), never mid-spin!
+        if (moved < 6) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNdc, camera);
+          const hits = raycaster.intersectObjects(noteGroup.children, true);
+          const hitNote = hits[0]?.object?.userData?.noteItem as JarNoteItem | undefined;
+          if (hitNote) {
+            onNoteClickRef.current(hitNote);
+          }
+        }
+      }
       motion.dragging = false;
     };
 
