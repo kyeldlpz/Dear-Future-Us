@@ -225,6 +225,7 @@ export function TimeCapsuleJar({
       uColorCenter: { value: THREE.Color };
       uColorRim: { value: THREE.Color };
     };
+    innerBackMat?: THREE.MeshBasicMaterial;
     neckMat?: THREE.MeshPhysicalMaterial;
     lidMat?: THREE.MeshStandardMaterial;
     bowMat?: THREE.MeshStandardMaterial;
@@ -346,17 +347,7 @@ export function TimeCapsuleJar({
     glassMesh.renderOrder = 4;
     jarPivot.add(glassMesh);
 
-    // 3D inverted-hull comic/vinyl sticker outlines (rotates seamlessly in 360°!)
-    const inkOutlineMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color("#1F2A44"),
-      side: THREE.BackSide,
-      depthWrite: false,
-    });
-    const inkOutline = new THREE.Mesh(bodyGeo, inkOutlineMat);
-    inkOutline.scale.set(1.032, 1.018, 1.032);
-    inkOutline.renderOrder = 0;
-    jarPivot.add(inkOutline);
-
+    // 3D inverted-hull vinyl sticker outlines (white halo → ink border → BRIGHT inner glass wall!)
     const whiteHaloMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color("#FFFFFF"),
       side: THREE.BackSide,
@@ -364,8 +355,29 @@ export function TimeCapsuleJar({
     });
     const whiteHalo = new THREE.Mesh(bodyGeo, whiteHaloMat);
     whiteHalo.scale.set(1.078, 1.055, 1.078);
-    whiteHalo.renderOrder = -1;
+    whiteHalo.renderOrder = -3;
     jarPivot.add(whiteHalo);
+
+    const inkOutlineMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color("#1F2A44"),
+      side: THREE.BackSide,
+      depthWrite: false,
+    });
+    const inkOutline = new THREE.Mesh(bodyGeo, inkOutlineMat);
+    inkOutline.scale.set(1.032, 1.018, 1.032);
+    inkOutline.renderOrder = -2;
+    jarPivot.add(inkOutline);
+
+    // Bright luminous inner back wall so tickets sit inside crystal-clear tinted glass (never dark navy!)
+    const innerBackMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(palette.glassStart),
+      side: THREE.BackSide,
+      depthWrite: false,
+    });
+    const innerBack = new THREE.Mesh(bodyGeo, innerBackMat);
+    innerBack.scale.set(0.992, 0.992, 0.992);
+    innerBack.renderOrder = -1;
+    jarPivot.add(innerBack);
 
     // Subtle thick inner glass neck collar
     const neckMat = new THREE.MeshPhysicalMaterial({
@@ -541,26 +553,24 @@ export function TimeCapsuleJar({
         ticketMesh.renderOrder = 1;
         g.add(ticketMesh);
 
-        const col = idx % 3;
-        const row = Math.floor(idx / 3);
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        // Assign distinct non-clipping Z-layers so tickets NEVER intersect in X-shapes!
+        const zLayer = -0.34 + (idx % 6) * 0.135;
         const targetPos = new THREE.Vector3(
-          (col - 1) * 0.44 + (rand() - 0.5) * 0.14,
-          -0.78 + row * 0.46 + (rand() - 0.5) * 0.12,
-          (rand() - 0.5) * 0.36
+          (col === 0 ? -0.34 : 0.34) + (rand() - 0.5) * 0.16,
+          -0.78 + (row % 3) * 0.42 + (rand() - 0.5) * 0.08,
+          zLayer
         );
         const isInitialIntro = introSequence && !prefersReducedMotion && existingIds.size === 0;
         const pos = isInitialIntro
-          ? new THREE.Vector3(targetPos.x * 0.45, 3.1, targetPos.z * 0.35)
-          : new THREE.Vector3(targetPos.x * 0.4, existingIds.size > 0 ? 1.55 : targetPos.y, targetPos.z * 0.35);
+          ? new THREE.Vector3(targetPos.x * 0.5, 3.0, zLayer)
+          : new THREE.Vector3(targetPos.x * 0.5, existingIds.size > 0 ? 1.55 : targetPos.y, zLayer);
 
         g.position.copy(pos);
         g.visible = !isInitialIntro;
-        // Keep tickets mostly upright & facing forward so labels stay legible
-        g.rotation.set(
-          (rand() - 0.5) * 0.25,
-          (rand() - 0.5) * 0.45,
-          (rand() - 0.5) * 0.48
-        );
+        // Flat shadowbox-style tilt facing forward so every ticket reads crisply
+        g.rotation.set(0, 0, (rand() - 0.5) * 0.38);
         noteGroup.add(g);
 
         sceneRefs.current.bodies.push({
@@ -569,11 +579,7 @@ export function TimeCapsuleJar({
           pos,
           targetPos,
           vel: new THREE.Vector3(0, existingIds.size > 0 ? -0.05 : 0, 0),
-          rotVel: new THREE.Vector3(
-            (rand() - 0.5) * 0.02,
-            (rand() - 0.5) * 0.02,
-            (rand() - 0.5) * 0.02
-          ),
+          rotVel: new THREE.Vector3(0, 0, (rand() - 0.5) * 0.015),
           entryDelay: isInitialIntro ? 0.55 + idx * 0.16 : 0,
           entered: !isInitialIntro,
           settled: !isInitialIntro && existingIds.size === 0,
@@ -583,6 +589,7 @@ export function TimeCapsuleJar({
 
     sceneRefs.current = {
       fresnelUniforms,
+      innerBackMat,
       neckMat,
       lidMat,
       bowMat,
@@ -623,14 +630,11 @@ export function TimeCapsuleJar({
       motion.rotY += motion.vRotY;
       motion.rotX = Math.max(-0.45, Math.min(0.5, motion.rotX + motion.vRotX));
 
-      const shakePower = Math.min(0.11, Math.hypot(dx, dy) * 0.005);
+      const shakePower = Math.min(0.08, Math.hypot(dx, dy) * 0.004);
       for (const b of sceneRefs.current.bodies) {
-        b.vel.x += dx * 0.0022 + (Math.random() - 0.5) * shakePower * 0.4;
-        b.vel.y += Math.abs(dy) * 0.0018 + shakePower * 0.3;
-        b.vel.z += (Math.random() - 0.5) * shakePower * 0.5;
-        b.rotVel.x += (Math.random() - 0.5) * 0.1;
-        b.rotVel.y += dx * 0.006;
-        b.rotVel.z += (Math.random() - 0.5) * 0.1;
+        b.vel.x += dx * 0.002 + (Math.random() - 0.5) * shakePower * 0.35;
+        b.vel.y += Math.abs(dy) * 0.0015 + shakePower * 0.25;
+        b.rotVel.z += (dx * 0.0015) + (Math.random() - 0.5) * 0.02;
       }
     };
 
@@ -740,27 +744,31 @@ export function TimeCapsuleJar({
         }
 
         b.mesh.position.copy(b.pos);
-        b.mesh.rotation.x += b.rotVel.x;
-        b.mesh.rotation.y += b.rotVel.y;
-        b.mesh.rotation.z += b.rotVel.z;
+        // Keep tickets strictly planar in their Z-layer (never clipping or edge-on!)
+        b.mesh.rotation.x = 0;
+        b.mesh.rotation.y = 0;
+        b.mesh.rotation.z = Math.max(-0.52, Math.min(0.52, b.mesh.rotation.z + b.rotVel.z));
       }
 
-      // Pairwise 3D separation only among settled tickets, then re-clamp inside glass
-      const minDist = 0.56;
-      const diff = new THREE.Vector3();
+      // 2D XY separation inside each layer band so tickets fan out cleanly
+      const minDist = 0.5;
       for (let i = 0; i < bodies.length; i++) {
         const a = bodies[i]!;
         if (!a.settled) continue;
         for (let j = i + 1; j < bodies.length; j++) {
           const b = bodies[j]!;
           if (!b.settled) continue;
-          diff.subVectors(b.pos, a.pos);
-          const d = diff.length();
+          const dx = b.pos.x - a.pos.x;
+          const dy = b.pos.y - a.pos.y;
+          const d = Math.hypot(dx, dy);
           if (d > 0.0001 && d < minDist) {
-            const push = (minDist - d) * 0.14;
-            diff.multiplyScalar(push / d);
-            a.pos.sub(diff);
-            b.pos.add(diff);
+            const push = (minDist - d) * 0.12;
+            const ux = dx / d;
+            const uy = dy / d;
+            a.pos.x -= ux * push;
+            a.pos.y -= uy * push;
+            b.pos.x += ux * push;
+            b.pos.y += uy * push;
             clampInsideJar(a);
             clampInsideJar(b);
             a.mesh.position.copy(a.pos);
@@ -791,6 +799,7 @@ export function TimeCapsuleJar({
       s.fresnelUniforms.uColorCenter.value.set(palette.glassMid);
       s.fresnelUniforms.uColorRim.value.set(palette.glassEnd);
     }
+    if (s.innerBackMat) s.innerBackMat.color.set(palette.glassStart);
     if (s.neckMat) s.neckMat.color.set(palette.glassEnd);
     if (s.lidMat) s.lidMat.color.set(palette.knobHex);
     if (s.bowMat) s.bowMat.color.set(palette.bowHex);
