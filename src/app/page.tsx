@@ -84,9 +84,9 @@ export default function HomePage() {
             style={{ backgroundColor: palette.stageBg === "#F7EBD8" ? "#85CED1" : "#CFE8E2" }}
           >
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-              <div className="md:col-span-6 space-y-5 text-left">
+              <div className="md:col-span-6 space-y-5 text-center md:text-left flex flex-col items-center md:items-start">
                 {/* Floating spring-animated sticker accent cluster */}
-                <div className="flex items-end gap-2 sm:gap-2.5 flex-wrap">
+                <div className="flex items-end justify-center md:justify-start gap-2 sm:gap-2.5 flex-wrap">
                   {[
                     { id: "resolutions" as ContributionCategoryId, label: "Resolutions", cls: "w-14 h-14 sm:w-16 sm:h-16 -rotate-6", delay: 0.05 },
                     { id: "future_self" as ContributionCategoryId, label: "Future Self", cls: "w-11 h-11 sm:w-12 sm:h-12 rotate-6 mb-1", delay: 0.14 },
@@ -139,7 +139,7 @@ export default function HomePage() {
                   A little piece of today, saved for tomorrow. Collect your barkada’s memories inside one real 3D glass jar.
                 </p>
 
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center md:justify-start gap-2.5 pt-1 w-full sm:w-auto">
                   <Link
                     href="/create"
                     className="inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[48px] rounded-full bg-[#1F2A44] text-[#F7EBD8] border-2 border-[#1F2A44] text-sm font-extrabold hover:bg-[#C8322B] transition-colors shadow-sm"
