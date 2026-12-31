@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
@@ -13,9 +13,14 @@ import {
   Check,
   Sparkles,
   Save,
+  Camera,
+  Mic,
+  Square,
+  Trash2,
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TimeCapsuleJar } from "@/components/TimeCapsuleJar";
+import { StickerArt } from "@/components/IllustratedStickers";
 import {
   CONTRIBUTION_CATEGORIES,
   STATIONERY_THEMES,
@@ -23,6 +28,8 @@ import {
   type StationeryThemeId,
   type VisibilityMode,
 } from "@/lib/constants";
+
+const MAX_AUDIO_SECONDS = 60;
 
 export default function WriteContributionPage() {
   const params = useParams<{ id: string }>();
@@ -42,11 +49,45 @@ export default function WriteContributionPage() {
   const [savingDraft, setSavingDraft] = useState(false);
   const [draftSavedMsg, setDraftSavedMsg] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState<string>("");
+
+  // Optional Photo Polaroid state
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
+  const [photoCaption, setPhotoCaption] = useState("");
+
+  // Optional 60s Voice Note state
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [audioMimeType, setAudioMimeType] = useState("audio/webm");
+  const [audioPreviewUrl, setAudioPreviewUrl] = useState<string | null>(null);
+  const [audioDuration, setAudioDuration] = useState(0);
+  const [mediaError, setMediaError] = useState<string | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
     setIdempotencyKey(`note-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
+    return () => {
+      if (timerRef.current) window.clearInterval(timerRef.current);
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+    };
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+    };
+  }, [photoPreviewUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
+    };
+  }, [audioPreviewUrl]);
 
   const category = useMemo(
     () => CONTRIBUTION_CATEGORIES.find((c) => c.id === categoryId) ?? CONTRIBUTION_CATEGORIES[0]!,
@@ -65,7 +106,6 @@ export default function WriteContributionPage() {
     setPromptIndex(0);
     setStep("prompts");
 
-    // Attempt draft recovery
     const res = await fetch(`/api/capsules/${params.id}/drafts?category=${catId}`);
     if (res.ok) {
       const json = await res.json();
@@ -80,6 +120,99 @@ export default function WriteContributionPage() {
         setDraftSavedMsg("Recovered your saved draft.");
       }
     }
+  };
+
+  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setMediaError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+      setMediaError("Please pick a JPG, PNG, WebP, or GIF image.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setMediaError("Please keep Polaroid photos under 10 MB.");
+      return;
+    }
+    if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+    setPhotoFile(file);
+    setPhotoPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const removePhoto = () => {
+    if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+    setPhotoFile(null);
+    setPhotoPreviewUrl(null);
+    setPhotoCaption("");
+  };
+
+  const startRecording = async () => {
+    setMediaError(null);
+    if (typeof window === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setMediaError("Voice recording isn’t supported on this browser.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+
+      const preferredMime = MediaRecorder.isTypeSupported("audio/webm")
+        ? "audio/webm"
+        : MediaRecorder.isTypeSupported("audio/mp4")
+          ? "audio/mp4"
+          : "audio/ogg";
+
+      const recorder = new MediaRecorder(stream, { mimeType: preferredMime });
+      const chunks: BlobPart[] = [];
+      let elapsed = 0;
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunks.push(ev.data);
+      };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: preferredMime });
+        if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
+        setAudioBlob(blob);
+        setAudioMimeType(preferredMime);
+        setAudioDuration(Math.max(1, elapsed));
+        setAudioPreviewUrl(URL.createObjectURL(blob));
+        stream.getTracks().forEach((t) => t.stop());
+      };
+
+      recorderRef.current = recorder;
+      recorder.start();
+      setIsRecording(true);
+      setRecordSeconds(0);
+
+      timerRef.current = window.setInterval(() => {
+        elapsed += 1;
+        setRecordSeconds(elapsed);
+        if (elapsed >= MAX_AUDIO_SECONDS) {
+          stopRecording();
+        }
+      }, 1000);
+    } catch {
+      setMediaError("Microphone access denied. Allow mic permission to record a voice note.");
+    }
+  };
+
+  const stopRecording = () => {
+    if (timerRef.current) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      recorderRef.current.stop();
+    }
+    setIsRecording(false);
+  };
+
+  const removeAudio = () => {
+    if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
+    setAudioBlob(null);
+    setAudioPreviewUrl(null);
+    setAudioDuration(0);
+    setRecordSeconds(0);
   };
 
   const saveDraft = async () => {
@@ -108,18 +241,74 @@ export default function WriteContributionPage() {
       .filter(([, ans]) => ans.trim().length > 0)
       .map(([q, ans]) => `${q}\n${ans.trim()}`);
     if (body.trim()) promptLines.push(body.trim());
-    return promptLines.join("\n\n").trim();
+    const text = promptLines.join("\n\n").trim();
+    if (!text && (photoFile || audioBlob)) {
+      return photoFile ? photoCaption.trim() || "Attached a Polaroid memory." : "Attached a voice note.";
+    }
+    return text;
+  };
+
+  const uploadAttachment = async (
+    contributionId: string,
+    kind: "image" | "audio",
+    blob: Blob,
+    mimeType: string,
+    caption: string,
+    durationSeconds?: number
+  ) => {
+    const prepRes = await fetch(`/api/capsules/${params.id}/attachments/upload-url`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contribution_id: contributionId,
+        kind,
+        mime_type: mimeType,
+        size_bytes: blob.size,
+      }),
+    });
+    if (!prepRes.ok) {
+      throw new Error(`Could not prepare ${kind} upload.`);
+    }
+    const prep = await prepRes.json();
+
+    const putRes = await fetch(prep.signed_url, {
+      method: "PUT",
+      headers: { "Content-Type": mimeType },
+      body: blob,
+    });
+    if (!putRes.ok) {
+      throw new Error(`Could not upload ${kind} file.`);
+    }
+
+    const regRes = await fetch(`/api/capsules/${params.id}/attachments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contribution_id: contributionId,
+        storage_path: prep.storage_path,
+        kind,
+        mime_type: mimeType,
+        size_bytes: blob.size,
+        caption,
+        duration_seconds: durationSeconds ?? null,
+      }),
+    });
+    if (!regRes.ok) {
+      throw new Error(`Could not save ${kind} attachment.`);
+    }
   };
 
   const handleSubmitNote = async () => {
     setSubmitError(null);
     const finalBody = compileFullBody();
     if (!finalBody) {
-      setSubmitError("Write at least a few words before sealing your note.");
+      setSubmitError("Write at least a few words (or add a Polaroid / voice note) before sealing.");
       return;
     }
 
     setStep("sealing");
+    setUploadStatus("Sealing your note…");
+
     const res = await fetch(`/api/capsules/${params.id}/contributions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -148,9 +337,44 @@ export default function WriteContributionPage() {
       return;
     }
 
-    window.setTimeout(() => {
+    try {
+      const contributionId = json.contribution_id as string;
+      if (photoFile) {
+        setUploadStatus("Tucking your Polaroid inside…");
+        await uploadAttachment(
+          contributionId,
+          "image",
+          photoFile,
+          photoFile.type,
+          photoCaption.trim()
+        );
+      }
+      if (audioBlob) {
+        setUploadStatus("Saving your voice note…");
+        await uploadAttachment(
+          contributionId,
+          "audio",
+          audioBlob,
+          audioMimeType,
+          "",
+          audioDuration
+        );
+      }
+    } catch (err) {
+      setUploadStatus(null);
+      setSubmitError(
+        err instanceof Error
+          ? `Your text note is sealed! Attachment failed: ${err.message}`
+          : "Your text note is sealed, but the attachment could not upload."
+      );
       setStep("done");
-    }, prefersReducedMotion ? 100 : 1200);
+      return;
+    }
+
+    window.setTimeout(() => {
+      setUploadStatus(null);
+      setStep("done");
+    }, prefersReducedMotion ? 100 : 900);
   };
 
   const writeAnother = () => {
@@ -160,6 +384,9 @@ export default function WriteContributionPage() {
     setSignature("");
     setPredictionConsent(false);
     setDraftSavedMsg(null);
+    setSubmitError(null);
+    removePhoto();
+    removeAudio();
     setIdempotencyKey(`note-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
     setStep("category");
   };
@@ -167,29 +394,28 @@ export default function WriteContributionPage() {
   const currentPrompt = category.prompts[promptIndex];
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[#F7EBD8] text-[#1F2A44]">
       <SiteHeader minimal />
-      <main className="flex-1 mx-auto max-w-2xl w-full px-4 py-8 sm:py-12">
+      <main className="flex-1 mx-auto max-w-2xl w-full px-4 py-8 sm:py-10">
         <div className="mb-6">
           <Link
             href={`/capsules/${params.id}`}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted hover:text-forest"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] text-[#1F2A44] hover:bg-[#F2D35B] shadow-[2px_2px_0_#1F2A44]"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to capsule
           </Link>
         </div>
 
-        {/* STEP 1: Category */}
+        {/* STEP 1: Category stickers */}
         {step === "category" && (
           <div className="space-y-6">
             <div className="space-y-2">
-              <p className="font-hand text-2xl text-rose">Pick a slip of paper</p>
-              <h1 className="font-display text-3xl sm:text-4xl font-semibold text-forest">
+              <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1F2A44]">
                 What do you want to save?
               </h1>
-              <p className="text-sm text-ink-muted">
-                You can write as many notes as you want. Skip any category you don’t feel like answering.
+              <p className="text-sm font-medium text-[#1F2A44]/75">
+                Pick a sticker to drop a ticket, optional Polaroid photo, or 60-second voice note inside.
               </p>
             </div>
 
@@ -199,42 +425,44 @@ export default function WriteContributionPage() {
                   key={cat.id}
                   type="button"
                   onClick={() => selectCategory(cat.id)}
-                  style={{ backgroundColor: cat.paperColor }}
-                  className="text-left p-5 border border-forest/20 rounded-[3px] hover:border-forest transition-all hover:-translate-y-0.5 cursor-pointer"
+                  className="group text-left p-4 bg-[#FFFDF8] border-2 border-[#1F2A44] rounded-[20px] shadow-[4px_4px_0_#1F2A44] hover:-translate-y-0.5 hover:bg-[#CFE8E2] transition-all cursor-pointer flex items-center gap-4"
                 >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span
-                      className="w-3 h-3 rounded-full"
-                      style={{ backgroundColor: cat.paperAccent }}
-                    />
-                    <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-forest/70">
-                      {cat.defaultVisibility === "private" ? "Private default" : "Shared default"}
-                    </span>
+                  <div className="w-14 h-14 shrink-0 group-hover:scale-105 group-hover:rotate-3 transition-transform">
+                    <StickerArt id={cat.id} />
                   </div>
-                  <h2 className="font-display text-xl font-semibold text-forest">
-                    {cat.label}
-                  </h2>
-                  <p className="text-xs text-ink-muted mt-1 leading-relaxed">
-                    {cat.description}
-                  </p>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h2 className="font-display text-lg font-bold text-[#1F2A44] leading-tight">
+                        {cat.shortLabel}
+                      </h2>
+                      {cat.defaultVisibility === "private" && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#F2D35B] text-[9px] font-extrabold uppercase tracking-[0.06em] border border-[#1F2A44]">
+                          Private
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#1F2A44]/75 mt-1 line-clamp-2">
+                      {cat.description}
+                    </p>
+                  </div>
                 </button>
               ))}
             </div>
           </div>
         )}
 
-        {/* STEP 2: One question at a time */}
+        {/* STEP 2: Prompts + Optional Polaroid & Voice Note */}
         {step === "prompts" && (
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div className="flex items-center justify-between gap-4">
-              <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-sage">
-                {category.label} · Question {promptIndex + 1} of {category.prompts.length + 1}
+              <span className="px-3 py-1 rounded-full bg-[#F2D35B] border-2 border-[#1F2A44] text-[11px] font-extrabold uppercase tracking-[0.08em]">
+                {category.shortLabel} · {promptIndex + 1}/{category.prompts.length + 1}
               </span>
               <button
                 type="button"
                 onClick={saveDraft}
                 disabled={savingDraft}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-forest hover:text-sage cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border-2 border-[#1F2A44] text-xs font-bold text-[#1F2A44] hover:bg-[#CFE8E2] cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" />
                 {savingDraft ? "Saving…" : "Save draft"}
@@ -242,19 +470,16 @@ export default function WriteContributionPage() {
             </div>
 
             {draftSavedMsg && (
-              <p className="text-xs text-sage font-medium">{draftSavedMsg}</p>
+              <p className="text-xs text-[#2A7F9E] font-bold">{draftSavedMsg}</p>
             )}
 
             <div
-              style={{
-                backgroundColor: selectedStationery.bg,
-                borderColor: selectedStationery.border,
-              }}
-              className="border p-6 sm:p-8 rounded-[3px] shadow-sm space-y-5 paper-ruled"
+              style={{ backgroundColor: selectedStationery.bg }}
+              className="border-2 border-[#1F2A44] p-6 sm:p-8 rounded-[24px] shadow-[5px_5px_0_#1F2A44] space-y-5 paper-ruled"
             >
               {currentPrompt ? (
                 <>
-                  <h1 className="font-display text-2xl sm:text-3xl font-medium text-forest leading-snug">
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#1F2A44] leading-snug">
                     {currentPrompt}
                   </h1>
                   <textarea
@@ -267,35 +492,120 @@ export default function WriteContributionPage() {
                       }))
                     }
                     placeholder="Write honestly — no one reads this until reveal day..."
-                    className="w-full bg-transparent text-base text-forest placeholder:text-ink-muted/60 outline-none resize-none leading-8"
+                    className="w-full bg-transparent text-base text-[#1F2A44] placeholder:text-[#1F2A44]/45 rounded-[12px] p-2 resize-none leading-8"
                   />
                 </>
               ) : (
                 <>
-                  <h1 className="font-display text-2xl sm:text-3xl font-medium text-forest">
-                    Anything else to add?
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#1F2A44]">
+                    Add a photo, voice note, or final thought
                   </h1>
                   <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Optional note title"
-                    className="w-full pb-2 bg-transparent border-b border-forest/20 font-display text-xl text-forest outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border-2 border-[#1F2A44]/20 rounded-[12px] font-display text-lg text-[#1F2A44]"
                   />
                   <textarea
-                    rows={5}
+                    rows={4}
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
                     placeholder="Add a freeform message, inside joke, or closing thought..."
-                    className="w-full bg-transparent text-base text-forest placeholder:text-ink-muted/60 outline-none resize-none leading-8"
+                    className="w-full p-3 bg-white border-2 border-[#1F2A44]/20 rounded-[12px] text-sm text-[#1F2A44] resize-none leading-relaxed"
                   />
                   <input
                     type="text"
                     value={signature}
                     onChange={(e) => setSignature(e.target.value)}
                     placeholder="Sign your name (e.g., Love, 2026 Me)"
-                    className="w-full pt-2 bg-transparent font-hand text-2xl text-forest outline-none"
+                    className="w-full px-3.5 py-2 bg-white border-2 border-[#1F2A44]/20 rounded-[12px] font-hand text-2xl text-[#1F2A44]"
                   />
+
+                  {/* Optional Polaroid + 60s Voice Note controls */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <label className="flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-full bg-[#CFE8E2] border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] cursor-pointer hover:bg-[#85CED1] transition-colors">
+                      <Camera className="w-4 h-4" />
+                      {photoFile ? "Change Polaroid" : "Add Polaroid Photo"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        onChange={handlePhotoSelect}
+                        className="hidden"
+                      />
+                    </label>
+
+                    {!isRecording ? (
+                      <button
+                        type="button"
+                        onClick={startRecording}
+                        className="flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-full bg-[#F08C83] border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] cursor-pointer hover:bg-[#C8322B] hover:text-white transition-colors"
+                      >
+                        <Mic className="w-4 h-4" />
+                        {audioBlob ? "Re-record Voice" : "Record Voice (60s)"}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={stopRecording}
+                        className="flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-full bg-[#C8322B] text-white border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] cursor-pointer animate-pulse"
+                      >
+                        <Square className="w-3.5 h-3.5 fill-current" />
+                        Stop ({recordSeconds}s / 60s)
+                      </button>
+                    )}
+                  </div>
+
+                  {mediaError && (
+                    <p className="text-xs font-semibold text-[#C8322B] bg-[#F9D9D6] border border-[#C8322B]/40 p-3 rounded-[12px]">
+                      {mediaError}
+                    </p>
+                  )}
+
+                  {/* Polaroid Preview */}
+                  {photoPreviewUrl && (
+                    <div className="mx-auto max-w-[240px] bg-white border-2 border-[#1F2A44] p-3 pb-4 rounded-[6px] shadow-[4px_4px_0_#1F2A44] -rotate-2 space-y-2 relative">
+                      <button
+                        type="button"
+                        onClick={removePhoto}
+                        aria-label="Remove photo"
+                        className="absolute -top-3 -right-3 w-7 h-7 rounded-full bg-[#C8322B] text-white border-2 border-[#1F2A44] inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                      <img
+                        src={photoPreviewUrl}
+                        alt="Polaroid preview"
+                        className="w-full h-44 object-cover rounded-[2px] border border-[#1F2A44]/15"
+                      />
+                      <input
+                        type="text"
+                        maxLength={200}
+                        value={photoCaption}
+                        onChange={(e) => setPhotoCaption(e.target.value)}
+                        placeholder="Write a Polaroid caption..."
+                        className="w-full bg-transparent text-center font-hand text-xl text-[#1F2A44] px-1"
+                      />
+                    </div>
+                  )}
+
+                  {/* Audio Preview */}
+                  {audioPreviewUrl && (
+                    <div className="flex items-center gap-3 p-3 bg-white border-2 border-[#1F2A44] rounded-[14px]">
+                      <audio controls src={audioPreviewUrl} className="flex-1 h-9" />
+                      <span className="text-[11px] font-bold tabular-nums-expressive">
+                        {audioDuration}s
+                      </span>
+                      <button
+                        type="button"
+                        onClick={removeAudio}
+                        aria-label="Remove voice note"
+                        className="text-[#C8322B] p-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -307,7 +617,7 @@ export default function WriteContributionPage() {
                   if (promptIndex > 0) setPromptIndex((i) => i - 1);
                   else setStep("category");
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-3 min-h-[46px] text-sm font-semibold text-forest border border-forest/25 rounded-[3px] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-3 min-h-[46px] text-xs font-extrabold uppercase tracking-[0.06em] text-[#1F2A44] bg-white border-2 border-[#1F2A44] rounded-full cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Back
@@ -318,7 +628,7 @@ export default function WriteContributionPage() {
                   <button
                     type="button"
                     onClick={() => setPromptIndex((i) => i + 1)}
-                    className="px-4 py-3 min-h-[46px] text-sm font-medium text-ink-muted hover:text-forest cursor-pointer"
+                    className="px-4 py-3 min-h-[46px] text-xs font-bold uppercase tracking-[0.06em] text-[#1F2A44]/70 hover:text-[#1F2A44] cursor-pointer"
                   >
                     Skip
                   </button>
@@ -332,9 +642,9 @@ export default function WriteContributionPage() {
                       setStep("preview");
                     }
                   }}
-                  className="inline-flex items-center gap-2 px-6 py-3 min-h-[46px] bg-forest text-parchment-light text-sm font-semibold rounded-[3px] hover:bg-forest-deep cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-3 min-h-[46px] bg-[#1F2A44] text-[#F2D35B] border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] rounded-full shadow-[3px_3px_0_#1F2A44] cursor-pointer"
                 >
-                  {promptIndex < category.prompts.length ? "Next" : "Preview Letter"}
+                  {promptIndex < category.prompts.length ? "Next" : "Preview Ticket"}
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -345,50 +655,54 @@ export default function WriteContributionPage() {
         {/* STEP 3: Preview, Stationery, Visibility */}
         {step === "preview" && (
           <div className="space-y-6">
-            <div className="space-y-1">
-              <p className="font-hand text-2xl text-sage">Almost sealed</p>
-              <h1 className="font-display text-3xl font-semibold text-forest">
-                Choose paper &amp; visibility
-              </h1>
-            </div>
+            <h1 className="font-display text-3xl font-bold text-[#1F2A44]">
+              Choose paper &amp; visibility
+            </h1>
 
-            {/* Stationery picker */}
             <div className="flex flex-wrap gap-2">
               {STATIONERY_THEMES.map((s) => (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => setStationery(s.id)}
-                  style={{ backgroundColor: s.bg, borderColor: s.id === stationery ? "#384633" : s.border }}
-                  className="px-3.5 py-2 min-h-[40px] text-xs font-semibold text-forest border rounded-[3px] cursor-pointer"
+                  style={{ backgroundColor: s.bg }}
+                  className={`px-3.5 py-2 min-h-[40px] text-xs font-bold text-[#1F2A44] border-2 rounded-full cursor-pointer ${
+                    s.id === stationery ? "border-[#1F2A44] shadow-[2px_2px_0_#1F2A44]" : "border-[#1F2A44]/25"
+                  }`}
                 >
                   {s.name}
                 </button>
               ))}
             </div>
 
-            {/* Letter preview */}
             <div
-              style={{
-                backgroundColor: selectedStationery.bg,
-                borderColor: selectedStationery.border,
-              }}
-              className="border p-6 sm:p-8 rounded-[3px] shadow-sm space-y-4 whitespace-pre-wrap"
+              style={{ backgroundColor: selectedStationery.bg }}
+              className="border-2 border-[#1F2A44] p-6 sm:p-8 rounded-[24px] shadow-[5px_5px_0_#1F2A44] space-y-4 whitespace-pre-wrap"
             >
-              <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.1em] text-ink-muted font-bold">
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.1em] text-[#1F2A44]/65 font-extrabold">
                 <span>{category.label}</span>
-                <span>2027 Time Capsule</span>
+                <span>Time Capsule</span>
               </div>
-              {title && <h2 className="font-display text-2xl font-semibold text-forest">{title}</h2>}
-              <p className="text-sm sm:text-base leading-relaxed text-forest">
+              {title && <h2 className="font-display text-2xl font-bold text-[#1F2A44]">{title}</h2>}
+              <p className="text-sm sm:text-base leading-relaxed text-[#1F2A44]">
                 {compileFullBody() || "(Your letter is empty — go back to add a thought.)"}
               </p>
-              {signature && <p className="font-hand text-2xl text-forest pt-2">— {signature}</p>}
+              {photoPreviewUrl && (
+                <div className="inline-block bg-white border-2 border-[#1F2A44] p-2 pb-3 rounded-[4px] -rotate-1">
+                  <img src={photoPreviewUrl} alt="Attached Polaroid" className="w-40 h-32 object-cover" />
+                  {photoCaption && <p className="font-hand text-lg text-center mt-1">{photoCaption}</p>}
+                </div>
+              )}
+              {audioPreviewUrl && (
+                <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F08C83] border border-[#1F2A44] text-xs font-bold">
+                  <Mic className="w-3.5 h-3.5" /> Voice note attached ({audioDuration}s)
+                </p>
+              )}
+              {signature && <p className="font-hand text-2xl text-[#1F2A44] pt-2">— {signature}</p>}
             </div>
 
-            {/* Visibility */}
             <div className="space-y-2.5">
-              <p className="text-xs font-bold uppercase tracking-[0.08em] text-forest">
+              <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-[#1F2A44]">
                 Who can read this after reveal?
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -404,13 +718,15 @@ export default function WriteContributionPage() {
                       key={opt.id}
                       type="button"
                       onClick={() => setVisibility(opt.id)}
-                      className={`p-3.5 text-left border rounded-[3px] transition-colors cursor-pointer ${
-                        active ? "border-forest bg-sage-soft/60" : "border-forest/20 bg-parchment-light"
+                      className={`p-3.5 text-left border-2 rounded-[16px] transition-all cursor-pointer ${
+                        active
+                          ? "border-[#1F2A44] bg-[#F2D35B] shadow-[3px_3px_0_#1F2A44]"
+                          : "border-[#1F2A44]/20 bg-white"
                       }`}
                     >
-                      <Icon className="w-4 h-4 text-forest mb-1" />
-                      <p className="text-sm font-semibold text-forest">{opt.label}</p>
-                      <p className="text-xs text-ink-muted">{opt.desc}</p>
+                      <Icon className="w-4 h-4 text-[#1F2A44] mb-1" />
+                      <p className="text-sm font-bold text-[#1F2A44]">{opt.label}</p>
+                      <p className="text-xs text-[#1F2A44]/75">{opt.desc}</p>
                     </button>
                   );
                 })}
@@ -418,12 +734,12 @@ export default function WriteContributionPage() {
             </div>
 
             {categoryId === "predictions" && (
-              <label className="flex items-start gap-2.5 text-xs text-ink-muted bg-parchment-light border border-forest/15 p-3.5 rounded-[3px]">
+              <label className="flex items-start gap-2.5 text-xs text-[#1F2A44]/80 bg-white border-2 border-[#1F2A44]/20 p-3.5 rounded-[14px]">
                 <input
                   type="checkbox"
                   checked={predictionConsent}
                   onChange={(e) => setPredictionConsent(e.target.checked)}
-                  className="mt-0.5 accent-forest w-4 h-4"
+                  className="mt-0.5 accent-[#1F2A44] w-4 h-4"
                 />
                 <span>
                   If this prediction names an individual friend, I confirm they’re okay with being mentioned gently.
@@ -432,7 +748,7 @@ export default function WriteContributionPage() {
             )}
 
             {submitError && (
-              <p className="text-xs text-[#8C2F24] bg-rose-soft/80 border border-rose/40 p-3 rounded-[3px]">
+              <p className="text-xs font-semibold text-[#C8322B] bg-[#F9D9D6] border-2 border-[#C8322B]/40 p-3 rounded-[12px]">
                 {submitError}
               </p>
             )}
@@ -441,66 +757,68 @@ export default function WriteContributionPage() {
               <button
                 type="button"
                 onClick={() => setStep("prompts")}
-                className="px-4 py-3 min-h-[48px] text-sm font-semibold text-forest border border-forest/25 rounded-[3px] cursor-pointer"
+                className="px-5 py-3 min-h-[48px] text-xs font-extrabold uppercase bg-white border-2 border-[#1F2A44] rounded-full cursor-pointer"
               >
                 Edit Note
               </button>
               <button
                 type="button"
                 onClick={handleSubmitNote}
-                className="inline-flex items-center gap-2 px-7 py-3.5 min-h-[50px] bg-forest text-parchment-light text-sm font-semibold rounded-[3px] hover:bg-forest-deep cursor-pointer"
+                className="inline-flex items-center gap-2 px-7 py-3.5 min-h-[52px] bg-[#1F2A44] text-[#F2D35B] border-2 border-[#1F2A44] text-xs sm:text-sm font-extrabold uppercase tracking-[0.05em] rounded-full shadow-[4px_4px_0_#C8322B] cursor-pointer"
               >
                 <Sparkles className="w-4 h-4" />
-                Fold &amp; Seal into Jar
+                Seal into Jar
               </button>
             </div>
           </div>
         )}
 
-        {/* STEP 4: Folding & dropping animation */}
+        {/* STEP 4: Sealing animation */}
         {step === "sealing" && (
           <div className="py-10 text-center space-y-6">
             <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="font-hand text-3xl text-forest"
+              className="font-display text-2xl font-bold text-[#1F2A44]"
             >
-              Folding your note &amp; sealing it with wax…
+              {uploadStatus || "Sealing your ticket inside the jar…"}
             </motion.p>
             <TimeCapsuleJar
-              notes={[{ id: "s1", category: "resolutions", placement_seed: 123 }]}
-              droppingNoteCategory={categoryId}
+              notes={[{ id: "s1", category: categoryId, placement_seed: 123, label: category.shortLabel }]}
               size="md"
+              introSequence
             />
           </div>
         )}
 
-        {/* STEP 5: Confirmation */}
+        {/* STEP 5: Done */}
         {step === "done" && (
-          <div className="py-12 text-center space-y-6 bg-parchment-light border border-forest/20 p-8 rounded-[3px]">
-            <div className="w-14 h-14 rounded-full bg-sage-soft text-forest inline-flex items-center justify-center mx-auto">
+          <div className="py-12 text-center space-y-6 bg-white border-2 border-[#1F2A44] p-8 rounded-[28px] shadow-[6px_6px_0_#1F2A44]">
+            <div className="w-14 h-14 rounded-full bg-[#CFE8E2] border-2 border-[#1F2A44] text-[#1F2A44] inline-flex items-center justify-center mx-auto">
               <Check className="w-7 h-7" />
             </div>
             <div className="space-y-2">
-              <p className="font-hand text-2xl text-rose">Safely inside the jar</p>
-              <h1 className="font-display text-3xl font-semibold text-forest">
-                Your note is sealed.
+              <h1 className="font-display text-3xl font-bold text-[#1F2A44]">
+                Your ticket is sealed!
               </h1>
-              <p className="text-sm text-ink-muted max-w-sm mx-auto">
-                Nobody can read it until your capsule’s reveal date arrives.
+              <p className="text-sm text-[#1F2A44]/75 max-w-sm mx-auto">
+                Nobody can peek until your capsule’s reveal date arrives.
               </p>
+              {submitError && (
+                <p className="text-xs font-semibold text-[#C8322B] mt-2">{submitError}</p>
+              )}
             </div>
             <div className="flex flex-col sm:flex-row justify-center gap-3">
               <button
                 type="button"
                 onClick={writeAnother}
-                className="px-6 py-3.5 min-h-[48px] bg-forest text-parchment-light text-sm font-semibold rounded-[3px] cursor-pointer"
+                className="px-6 py-3.5 min-h-[48px] bg-[#F2D35B] text-[#1F2A44] border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] rounded-full shadow-[3px_3px_0_#1F2A44] cursor-pointer"
               >
                 Write Another Note
               </button>
               <Link
                 href={`/capsules/${params.id}`}
-                className="px-6 py-3.5 min-h-[48px] border border-forest/30 text-forest text-sm font-semibold rounded-[3px]"
+                className="px-6 py-3.5 min-h-[48px] bg-white border-2 border-[#1F2A44] text-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] rounded-full"
               >
                 Return to Jar
               </Link>

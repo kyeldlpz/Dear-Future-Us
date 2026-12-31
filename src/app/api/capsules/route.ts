@@ -4,6 +4,8 @@ import { createCapsuleSchema } from "@/lib/validation";
 import { generateInviteToken } from "@/lib/crypto";
 import { deriveLifecycleStatus } from "@/lib/lifecycle";
 import { isSupabaseConfigured, slugify } from "@/lib/utils";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { recordMetric } from "@/lib/metrics";
 import crypto from "crypto";
 
 export async function GET() {
@@ -51,6 +53,14 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+
+  const rl = checkRateLimit(`create-capsule:${user.id}`, 8, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many capsules created right now. Please wait a minute." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
   }
 
   const rawBody = await request.json().catch(() => null);
@@ -121,6 +131,7 @@ export async function POST(request: Request) {
   });
 
   const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+  void recordMetric("capsule_created");
 
   return NextResponse.json(
     {

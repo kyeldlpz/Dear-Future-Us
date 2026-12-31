@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/utils";
+import { recordMetric } from "@/lib/metrics";
 
 export async function POST(
   _request: Request,
@@ -20,5 +21,6 @@ export async function POST(
     return NextResponse.json({ error: error.message }, { status: 403 });
   }
 
+  void recordMetric("capsule_opened");
   return NextResponse.json({ ok: true, status: "opened" });
 }

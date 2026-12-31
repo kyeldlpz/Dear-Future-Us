@@ -3,7 +3,15 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Sparkles, Lock, ArrowLeft, Share2 } from "lucide-react";
+import {
+  Sparkles,
+  Lock,
+  ArrowLeft,
+  Share2,
+  Shuffle,
+  RotateCcw,
+  Volume2,
+} from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TimeCapsuleJar } from "@/components/TimeCapsuleJar";
 import {
@@ -14,6 +22,14 @@ import {
   type ReflectionOutcome,
 } from "@/lib/constants";
 import { formatInTimezone } from "@/lib/utils";
+
+interface AttachmentMeta {
+  id: string;
+  kind: "image" | "audio";
+  mime_type: string;
+  caption: string;
+  duration_seconds: number | null;
+}
 
 interface RevealedNote {
   id: string;
@@ -27,6 +43,7 @@ interface RevealedNote {
   body: string;
   signature: string;
   reflection: { outcome: ReflectionOutcome; reflection_text: string; share_in_recap: boolean } | null;
+  attachments?: AttachmentMeta[];
   reactions: Record<string, { count: number; reactedByMe: boolean }>;
 }
 
@@ -34,10 +51,13 @@ export default function RevealPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const [capsuleTitle, setCapsuleTitle] = useState("");
+  const [jarTheme, setJarTheme] = useState("heirloom-apothecary");
   const [timezone, setTimezone] = useState("Asia/Manila");
   const [notes, setNotes] = useState<RevealedNote[]>([]);
   const [lidOpen, setLidOpen] = useState(false);
   const [selectedNote, setSelectedNote] = useState<RevealedNote | null>(null);
+  const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
+  const [drawnIds, setDrawnIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [lockedMsg, setLockedMsg] = useState<string | null>(null);
   const [reflectionText, setReflectionText] = useState("");
@@ -57,6 +77,7 @@ export default function RevealPage() {
       return;
     }
     setCapsuleTitle(json.capsule.title);
+    setJarTheme(json.capsule.jar_theme || "heirloom-apothecary");
     setTimezone(json.capsule.timezone);
     setNotes(json.notes ?? []);
     if (json.capsule.effective_status === "opened") setLidOpen(true);
@@ -66,6 +87,41 @@ export default function RevealPage() {
   useEffect(() => {
     loadReveal();
   }, [loadReveal]);
+
+  const openNoteModal = useCallback(
+    async (note: RevealedNote) => {
+      setSelectedNote(note);
+      setReflectionOutcome(note.reflection?.outcome ?? "did_it");
+      setReflectionText(note.reflection?.reflection_text ?? "");
+      setShareInRecap(note.reflection?.share_in_recap ?? false);
+      setDrawnIds((prev) => (prev.includes(note.id) ? prev : [...prev, note.id]));
+
+      // Fetch short-lived (60s) signed URLs for any attached Polaroids or voice notes
+      const atts = note.attachments ?? [];
+      for (const att of atts) {
+        const res = await fetch(
+          `/api/capsules/${params.id}/attachments/signed-url?attachmentId=${att.id}`
+        );
+        if (res.ok) {
+          const json = await res.json();
+          if (json.url) {
+            setSignedUrls((prev) => ({ ...prev, [att.id]: json.url }));
+          }
+        }
+      }
+    },
+    [params.id]
+  );
+
+  // Pass the Mic — draw one random unseen ticket at a time!
+  const drawRandomTicket = () => {
+    if (notes.length === 0) return;
+    const unseen = notes.filter((n) => !drawnIds.includes(n.id));
+    const pool = unseen.length > 0 ? unseen : notes;
+    const pick = pool[Math.floor(Math.random() * pool.length)]!;
+    if (unseen.length === 0) setDrawnIds([]);
+    void openNoteModal(pick);
+  };
 
   const handleOpenJar = async () => {
     await fetch(`/api/capsules/${params.id}/open`, { method: "POST" });
@@ -97,9 +153,9 @@ export default function RevealPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col">
+      <div className="min-h-screen flex flex-col bg-[#F7EBD8]">
         <SiteHeader />
-        <div className="flex-1 flex items-center justify-center text-sm text-ink-muted">
+        <div className="flex-1 flex items-center justify-center text-sm font-bold text-[#1F2A44]/70">
           Checking capsule seal…
         </div>
       </div>
@@ -108,13 +164,16 @@ export default function RevealPage() {
 
   if (lockedMsg) {
     return (
-      <div className="min-h-screen flex flex-col">
+      <div className="min-h-screen flex flex-col bg-[#F7EBD8]">
         <SiteHeader />
         <main className="mx-auto max-w-md px-4 py-16 text-center space-y-5">
-          <Lock className="w-10 h-10 text-sage mx-auto" />
-          <h1 className="font-display text-3xl font-semibold text-forest">Still sealed</h1>
-          <p className="text-sm text-ink-muted">{lockedMsg}</p>
-          <Link href={`/capsules/${params.id}`} className="inline-block px-6 py-3 bg-forest text-parchment-light text-sm font-semibold rounded-[3px]">
+          <Lock className="w-10 h-10 text-[#2A7F9E] mx-auto" />
+          <h1 className="font-display text-3xl font-bold text-[#1F2A44]">Still sealed</h1>
+          <p className="text-sm text-[#1F2A44]/75">{lockedMsg}</p>
+          <Link
+            href={`/capsules/${params.id}`}
+            className="inline-block px-6 py-3 bg-[#1F2A44] text-[#F2D35B] border-2 border-[#1F2A44] text-xs font-extrabold uppercase rounded-full"
+          >
             Back to countdown
           </Link>
         </main>
@@ -123,29 +182,28 @@ export default function RevealPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[#F7EBD8] text-[#1F2A44]">
       <SiteHeader />
       <main className="flex-1 mx-auto max-w-5xl w-full px-4 sm:px-6 py-8 sm:py-12 space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={`/capsules/${params.id}`}
-            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-ink-muted hover:text-forest"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] shadow-[2px_2px_0_#1F2A44]"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Capsule
           </Link>
           <Link
             href={`/capsules/${params.id}/recap`}
-            className="inline-flex items-center gap-1.5 px-4 py-2 border border-forest/25 rounded-[3px] text-xs font-semibold text-forest hover:border-forest"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F2D35B] border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] shadow-[2px_2px_0_#1F2A44]"
           >
             <Share2 className="w-3.5 h-3.5" />
-            2027 Recap
+            Recap Card
           </Link>
         </div>
 
         <div className="text-center space-y-4">
-          <p className="font-hand text-2xl text-rose">The wait is over</p>
-          <h1 className="font-display text-3xl sm:text-5xl font-semibold text-forest">
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#1F2A44]">
             {capsuleTitle}
           </h1>
           <TimeCapsuleJar
@@ -154,29 +212,51 @@ export default function RevealPage() {
               category: n.category,
               placement_seed: n.placement_seed,
               is_mine: n.is_mine,
+              label: (CATEGORY_MAP[n.category as ContributionCategoryId] ?? CATEGORY_MAP.custom).shortLabel,
             }))}
+            jarTheme={jarTheme}
             lidOpen={lidOpen}
             size="md"
             onNoteClick={(item) => {
               const found = notes.find((n) => n.id === item.id);
-              if (found) {
-                setSelectedNote(found);
-                setReflectionOutcome(found.reflection?.outcome ?? "did_it");
-                setReflectionText(found.reflection?.reflection_text ?? "");
-                setShareInRecap(found.reflection?.share_in_recap ?? false);
-              }
+              if (found && lidOpen) void openNoteModal(found);
             }}
           />
 
-          {!lidOpen && (
+          {!lidOpen ? (
             <button
               type="button"
               onClick={handleOpenJar}
-              className="inline-flex items-center gap-2 px-8 py-4 min-h-[52px] bg-forest text-parchment-light font-semibold rounded-[3px] hover:bg-forest-deep cursor-pointer"
+              className="inline-flex items-center gap-2 px-8 py-4 min-h-[54px] bg-[#C8322B] text-[#F7EBD8] border-2 border-[#1F2A44] font-extrabold uppercase tracking-[0.06em] text-sm rounded-full shadow-[4px_4px_0_#1F2A44] cursor-pointer hover:-translate-y-0.5 transition-transform"
             >
               <Sparkles className="w-4 h-4" />
               Open Our Capsule
             </button>
+          ) : (
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={drawRandomTicket}
+                disabled={notes.length === 0}
+                className="inline-flex items-center gap-2 px-7 py-3.5 min-h-[50px] bg-[#F2D35B] text-[#1F2A44] border-2 border-[#1F2A44] rounded-full text-xs sm:text-sm font-extrabold uppercase tracking-[0.06em] shadow-[4px_4px_0_#1F2A44] hover:-translate-y-0.5 transition-transform cursor-pointer disabled:opacity-50"
+              >
+                <Shuffle className="w-4 h-4" />
+                Pass the Mic · Draw Random
+              </button>
+              <span className="px-3.5 py-2 rounded-full bg-white border-2 border-[#1F2A44] text-xs font-bold tabular-nums-expressive">
+                {drawnIds.length} / {notes.length} drawn
+              </span>
+              {drawnIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setDrawnIds([])}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border-2 border-[#1F2A44]/40 text-xs font-bold text-[#1F2A44] hover:border-[#1F2A44] cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Reset
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -185,29 +265,47 @@ export default function RevealPage() {
             {notes.map((note) => {
               const meta =
                 CATEGORY_MAP[note.category as ContributionCategoryId] ?? CATEGORY_MAP.custom;
+              const isDrawn = drawnIds.includes(note.id);
+              const hasAudio = (note.attachments ?? []).some((a) => a.kind === "audio");
+              const hasPhoto = (note.attachments ?? []).some((a) => a.kind === "image");
+
               return (
                 <button
                   key={note.id}
                   type="button"
-                  onClick={() => {
-                    setSelectedNote(note);
-                    setReflectionOutcome(note.reflection?.outcome ?? "did_it");
-                    setReflectionText(note.reflection?.reflection_text ?? "");
-                    setShareInRecap(note.reflection?.share_in_recap ?? false);
-                  }}
+                  onClick={() => void openNoteModal(note)}
                   style={{ backgroundColor: meta.paperColor }}
-                  className="text-left p-5 border border-forest/20 rounded-[3px] hover:border-forest transition-all hover:-translate-y-0.5 cursor-pointer space-y-2"
+                  className={`text-left p-5 border-2 border-[#1F2A44] rounded-[20px] shadow-[4px_4px_0_#1F2A44] hover:-translate-y-0.5 transition-all cursor-pointer space-y-2 ${
+                    isDrawn ? "opacity-80" : ""
+                  }`}
                 >
-                  <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.08em] text-forest/70">
+                  <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#1F2A44]/75">
                     <span>{meta.shortLabel}</span>
-                    <span>{note.visibility === "private" ? "Private" : note.author_label}</span>
+                    <span>
+                      {isDrawn ? "Opened ✓ · " : ""}
+                      {note.visibility === "private" ? "Private" : note.author_label}
+                    </span>
                   </div>
-                  <h2 className="font-display text-xl font-semibold text-forest line-clamp-1">
+                  <h2 className="font-display text-xl font-bold text-[#1F2A44] line-clamp-1">
                     {note.title || meta.label}
                   </h2>
-                  <p className="text-xs text-ink-muted line-clamp-3 leading-relaxed">
+                  <p className="text-xs text-[#1F2A44]/80 line-clamp-3 leading-relaxed">
                     {note.body}
                   </p>
+                  {(hasPhoto || hasAudio) && (
+                    <div className="flex gap-1.5 pt-1 text-[10px] font-bold">
+                      {hasPhoto && (
+                        <span className="px-2 py-0.5 rounded-full bg-white border border-[#1F2A44]">
+                          📸 Polaroid
+                        </span>
+                      )}
+                      {hasAudio && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#F08C83] border border-[#1F2A44] inline-flex items-center gap-1">
+                          <Volume2 className="w-3 h-3" /> Voice
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </button>
               );
             })}
@@ -217,35 +315,74 @@ export default function RevealPage() {
 
       {/* Interactive letter modal */}
       {selectedNote && (
-        <div className="fixed inset-0 z-50 bg-forest-deep/55 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-xl bg-parchment-light border border-forest/25 p-6 sm:p-8 rounded-[3px] shadow-xl space-y-5 my-auto">
-            <div className="flex items-start justify-between gap-4 border-b border-forest/15 pb-4">
+        <div className="fixed inset-0 z-50 bg-[#1F2A44]/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-xl bg-[#FFFDF8] border-2 border-[#1F2A44] p-6 sm:p-8 rounded-[28px] shadow-[8px_8px_0_#1F2A44] space-y-5 my-auto">
+            <div className="flex items-start justify-between gap-4 border-b-2 border-[#1F2A44]/15 pb-4">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-sage">
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#2A7F9E]">
                   {selectedNote.author_label} · {formatInTimezone(selectedNote.submitted_at, timezone, { month: "short", day: "numeric", year: "numeric" })}
                 </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-semibold text-forest mt-1">
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1F2A44] mt-1">
                   {selectedNote.title}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedNote(null)}
-                className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted hover:text-forest cursor-pointer"
+                className="px-3 py-1.5 rounded-full border-2 border-[#1F2A44] text-xs font-extrabold uppercase cursor-pointer hover:bg-[#F2D35B]"
               >
                 Close
               </button>
             </div>
 
-            <div className="text-sm sm:text-base leading-relaxed text-forest whitespace-pre-wrap">
+            {/* Attached Polaroids */}
+            {(selectedNote.attachments ?? [])
+              .filter((a) => a.kind === "image" && signedUrls[a.id])
+              .map((att) => (
+                <div
+                  key={att.id}
+                  className="mx-auto max-w-[280px] bg-white border-2 border-[#1F2A44] p-3 pb-4 rounded-[6px] shadow-[4px_4px_0_#1F2A44] -rotate-1 space-y-2"
+                >
+                  <img
+                    src={signedUrls[att.id]}
+                    alt={att.caption || "Polaroid memory"}
+                    className="w-full max-h-64 object-cover rounded-[2px]"
+                  />
+                  {att.caption && (
+                    <p className="font-hand text-xl text-center text-[#1F2A44]">
+                      {att.caption}
+                    </p>
+                  )}
+                </div>
+              ))}
+
+            {/* Attached Voice Notes */}
+            {(selectedNote.attachments ?? [])
+              .filter((a) => a.kind === "audio" && signedUrls[a.id])
+              .map((att) => (
+                <div
+                  key={att.id}
+                  className="flex items-center gap-3 p-3.5 bg-[#CFE8E2] border-2 border-[#1F2A44] rounded-[16px]"
+                >
+                  <Volume2 className="w-5 h-5 text-[#1F2A44] shrink-0" />
+                  <audio controls src={signedUrls[att.id]} className="flex-1 h-9" />
+                  {att.duration_seconds && (
+                    <span className="text-xs font-bold tabular-nums-expressive">
+                      {att.duration_seconds}s
+                    </span>
+                  )}
+                </div>
+              ))}
+
+            <div className="text-sm sm:text-base leading-relaxed text-[#1F2A44] whitespace-pre-wrap">
               {selectedNote.body}
             </div>
             {selectedNote.signature && (
-              <p className="font-hand text-2xl text-forest">— {selectedNote.signature}</p>
+              <p className="font-hand text-2xl text-[#1F2A44]">— {selectedNote.signature}</p>
             )}
 
             {/* Reactions */}
-            <div className="flex flex-wrap gap-2 pt-3 border-t border-forest/10">
+            <div className="flex flex-wrap gap-2 pt-3 border-t-2 border-[#1F2A44]/10">
               {REACTION_EMOJIS.map((emoji) => {
                 const entry = selectedNote.reactions[emoji];
                 return (
@@ -253,10 +390,10 @@ export default function RevealPage() {
                     key={emoji}
                     type="button"
                     onClick={() => toggleReaction(selectedNote.id, emoji)}
-                    className={`px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-full border-2 text-xs font-bold cursor-pointer ${
                       entry?.reactedByMe
-                        ? "border-forest bg-sage-soft text-forest"
-                        : "border-forest/20 bg-parchment text-ink-muted"
+                        ? "border-[#1F2A44] bg-[#F2D35B] text-[#1F2A44]"
+                        : "border-[#1F2A44]/20 bg-[#F7EBD8] text-[#1F2A44]/80"
                     }`}
                   >
                     {emoji} {entry?.count ?? 0}
@@ -267,8 +404,8 @@ export default function RevealPage() {
 
             {/* Gentle reflection for author */}
             {selectedNote.is_mine && (
-              <div className="pt-4 border-t border-forest/15 space-y-3">
-                <p className="text-xs font-bold uppercase tracking-[0.08em] text-forest">
+              <div className="pt-4 border-t-2 border-[#1F2A44]/15 space-y-3">
+                <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-[#1F2A44]">
                   How did this turn out?
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -277,10 +414,10 @@ export default function RevealPage() {
                       key={o.id}
                       type="button"
                       onClick={() => setReflectionOutcome(o.id)}
-                      className={`p-2.5 text-left border rounded-[3px] text-xs cursor-pointer ${
+                      className={`p-2.5 text-left border-2 rounded-[12px] text-xs cursor-pointer ${
                         reflectionOutcome === o.id
-                          ? "border-forest bg-sage-soft/70 font-semibold text-forest"
-                          : "border-forest/20 bg-parchment text-ink-muted"
+                          ? "border-[#1F2A44] bg-[#CFE8E2] font-bold text-[#1F2A44]"
+                          : "border-[#1F2A44]/20 bg-[#F7EBD8] text-[#1F2A44]/80"
                       }`}
                     >
                       {o.label}
@@ -292,26 +429,37 @@ export default function RevealPage() {
                   value={reflectionText}
                   onChange={(e) => setReflectionText(e.target.value)}
                   placeholder="Write a gentle reflection..."
-                  className="w-full p-3 bg-parchment border border-forest/20 rounded-[3px] text-xs text-forest outline-none"
+                  className="w-full p-3 bg-[#F7EBD8] border-2 border-[#1F2A44]/20 rounded-[12px] text-xs text-[#1F2A44]"
                 />
-                <label className="flex items-center gap-2 text-xs text-ink-muted">
+                <label className="flex items-center gap-2 text-xs font-medium text-[#1F2A44]/80">
                   <input
                     type="checkbox"
                     checked={shareInRecap}
                     onChange={(e) => setShareInRecap(e.target.checked)}
-                    className="accent-forest"
+                    className="accent-[#1F2A44]"
                   />
-                  Include in shareable 2027 recap
+                  Include in shareable recap
                 </label>
                 <button
                   type="button"
                   onClick={() => saveReflection(selectedNote.id)}
-                  className="px-4 py-2 bg-forest text-parchment-light text-xs font-semibold rounded-[3px] cursor-pointer"
+                  className="px-5 py-2.5 bg-[#1F2A44] text-[#F2D35B] border-2 border-[#1F2A44] text-xs font-extrabold uppercase rounded-full cursor-pointer"
                 >
                   Save Reflection
                 </button>
               </div>
             )}
+
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={drawRandomTicket}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F2D35B] border-2 border-[#1F2A44] text-xs font-extrabold uppercase cursor-pointer"
+              >
+                <Shuffle className="w-3.5 h-3.5" />
+                Draw Next Ticket
+              </button>
+            </div>
           </div>
         </div>
       )}

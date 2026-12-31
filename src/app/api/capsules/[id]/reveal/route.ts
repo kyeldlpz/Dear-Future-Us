@@ -70,6 +70,7 @@ export async function GET(
       author_id,
       content:contribution_contents(title, body, prompt_answers, signature),
       reflection:contribution_reflections(outcome, reflection_text, share_in_recap),
+      attachments:contribution_attachments(id, kind, mime_type, caption, duration_seconds),
       reactions(emoji, user_id)
     `
     )
@@ -114,6 +115,7 @@ export async function GET(
         prompt_answers: c?.prompt_answers ?? {},
         signature: isAnonymous && !isMine ? "Anonymous" : c?.signature ?? "",
         reflection: r ?? null,
+        attachments: row.attachments ?? [],
         reactions: reactionCounts,
       };
     });

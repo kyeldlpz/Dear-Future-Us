@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, ArrowLeft, ArrowRight, Calendar, Sparkles } from "lucide-react";
+import { Plus, ArrowLeft, ArrowRight, Calendar, Sparkles, Settings } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SpecimenTag } from "@/components/StationeryBadges";
 import { getLifecycleLabel, type LifecycleStatus } from "@/lib/lifecycle";
@@ -51,13 +51,20 @@ export default function DashboardPage() {
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
       <main className="flex-1 mx-auto max-w-5xl w-full px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8">
-        <div>
+        <div className="flex items-center justify-between gap-3">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] text-[#1F2A44] hover:bg-[#F2D35B] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back Home
+          </Link>
+          <Link
+            href="/settings"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] text-[#1F2A44] hover:bg-[#CFE8E2] transition-colors"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            Settings
           </Link>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-forest/15 pb-6">

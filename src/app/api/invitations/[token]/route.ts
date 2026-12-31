@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { hashInviteToken } from "@/lib/crypto";
 import { acceptInvitationSchema } from "@/lib/validation";
 import { isSupabaseConfigured } from "@/lib/utils";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { recordMetric } from "@/lib/metrics";
 
 /**
  * Safe public invite preview: returns ONLY capsule title, year, jar_theme,
@@ -70,6 +72,14 @@ export async function POST(
     );
   }
 
+  const rl = checkRateLimit(`invite-accept:${getClientIp(request)}`, 15, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many join attempts. Please wait a minute." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   const { data: capsuleId, error } = await supabase.rpc("accept_capsule_invitation", {
     p_token: token,
     p_display_name: parsed.data.display_name,
@@ -80,5 +90,6 @@ export async function POST(
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  void recordMetric("invite_accepted");
   return NextResponse.json({ capsule_id: capsuleId });
 }

@@ -14,6 +14,7 @@ import {
   Users,
   X,
   Trash2,
+  FileEdit,
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TimeCapsuleJar, getJarPalette, type JarNoteItem } from "@/components/TimeCapsuleJar";
@@ -37,6 +38,7 @@ interface CapsulePayload {
   members: Array<{ id: string; display_name: string; role: string; is_me: boolean }>;
   participant_count: number;
   contribution_count: number;
+  my_draft_count?: number;
   notes: JarNoteItem[];
 }
 
@@ -173,7 +175,7 @@ export default function SharedCapsulePage() {
     );
   }
 
-  const { capsule, members, my_membership, participant_count, contribution_count, notes } = data;
+  const { capsule, members, my_membership, participant_count, contribution_count, my_draft_count = 0, notes } = data;
   const countdown = getCountdownParts(capsule.reveals_at, nowMs);
   const status = capsule.effective_status;
   const isAdmin = my_membership.role === "creator" || my_membership.role === "admin";
@@ -275,6 +277,16 @@ export default function SharedCapsulePage() {
               </div>
 
               {/* Primary CTAs */}
+              {canWrite && my_draft_count > 0 && (
+                <Link
+                  href={`/capsules/${capsule.id}/write`}
+                  className="inline-flex items-center gap-2 self-start px-3.5 py-2 rounded-full bg-[#CFE8E2] border-2 border-[#1F2A44] ring-[3px] ring-white -rotate-1 text-xs font-extrabold text-[#1F2A44] shadow-[2px_2px_0_#1F2A44] hover:rotate-0 hover:bg-[#85CED1] transition-all"
+                >
+                  <FileEdit className="w-3.5 h-3.5" />
+                  Resume your {my_draft_count === 1 ? "draft" : `${my_draft_count} drafts`} →
+                </Link>
+              )}
+
               <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
                 {canWrite && (
                   <Link

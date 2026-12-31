@@ -52,6 +52,13 @@ export async function GET(
     .eq("capsule_id", id)
     .order("submitted_at", { ascending: true });
 
+  // Draft recovery hint for current user ONLY (strictly private via RLS)
+  const { data: myDrafts } = await supabase
+    .from("contribution_drafts")
+    .select("category")
+    .eq("capsule_id", id)
+    .eq("user_id", user.id);
+
   const safeNotes = (notes ?? []).map((n) => ({
     id: n.id,
     category: n.category,
@@ -82,6 +89,7 @@ export async function GET(
     members: safeMembers,
     participant_count: (members ?? []).length,
     contribution_count: safeNotes.length,
+    my_draft_count: (myDrafts ?? []).length,
     notes: safeNotes,
     server_time: now.toISOString(),
   });

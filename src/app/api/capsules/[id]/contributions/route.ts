@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { submitContributionSchema } from "@/lib/validation";
 import { hashStringToSeed, isSupabaseConfigured } from "@/lib/utils";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { recordMetric } from "@/lib/metrics";
 
 export async function POST(
   request: Request,
@@ -16,6 +18,14 @@ export async function POST(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+
+  const rl = checkRateLimit(`seal-note:${user.id}`, 20, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Slow down a touch — too many notes submitted in a minute." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
   }
 
   const body = await request.json().catch(() => null);
@@ -56,6 +66,7 @@ export async function POST(
     return NextResponse.json({ error: msg }, { status });
   }
 
+  void recordMetric("note_sealed");
   return NextResponse.json(
     {
       contribution_id: contributionId,
