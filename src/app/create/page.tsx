@@ -428,6 +428,22 @@ export default function CreateCapsulePage() {
                       </button>
                     );
                   })}
+
+                  <button
+                    type="button"
+                    onClick={() => setRevealPreset("custom")}
+                    className={`w-full flex items-center justify-between p-4 rounded-[16px] border text-left transition-all cursor-pointer ${
+                      revealPreset === "custom"
+                        ? "border-forest-deep bg-sage-soft/55"
+                        : "border-forest/12 bg-parchment/40 hover:bg-parchment/75"
+                    }`}
+                  >
+                    <div>
+                      <p className="text-sm font-bold text-forest">Custom date &amp; time</p>
+                      <p className="text-xs text-ink-muted">Set your own deadline and reveal manually below</p>
+                    </div>
+                    <Calendar className={`w-4 h-4 ${revealPreset === "custom" ? "text-forest" : "text-ink-muted/60"}`} />
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -447,7 +463,7 @@ export default function CreateCapsulePage() {
                   </div>
                   <div className="space-y-1">
                     <label className="text-[11px] font-bold text-ink-muted uppercase tracking-[0.06em]">
-                      Reveal date
+                      Reveal date &amp; time
                     </label>
                     <input
                       type="datetime-local"

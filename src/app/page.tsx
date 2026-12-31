@@ -51,7 +51,7 @@ export default function HomePage() {
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-xs font-medium text-ink-muted pt-1">
                 <span className="inline-flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-sage" />
-                  Sealed until Dec 31, 2027
+                  Sealed until your chosen date
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-rose" />
