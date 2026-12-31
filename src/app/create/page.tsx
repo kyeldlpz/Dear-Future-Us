@@ -94,10 +94,6 @@ export default function CreateCapsulePage() {
   } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const occasion = useMemo(
-    () => OCCASIONS.find((o) => o.id === occasionId) ?? OCCASIONS[0]!,
-    [occasionId]
-  );
   const palette = useMemo(() => getJarPalette(jarTheme), [jarTheme]);
 
   const toManilaIso = (localDateTime: string) => {
@@ -269,18 +265,8 @@ export default function CreateCapsulePage() {
 
       {/* Main Split Studio */}
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-8 py-4 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        {/* LEFT: Full-bleed Live 3D Jar Stage */}
+        {/* LEFT: Clean 3D Jar Stage */}
         <section className="lg:col-span-7 flex flex-col items-center justify-center relative py-4 lg:py-8">
-          <div className="w-full flex items-center justify-between mb-2 px-1">
-            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/80 text-[11px] font-bold uppercase tracking-[0.08em] text-forest shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-rose animate-pulse" />
-              Live Preview
-            </span>
-            <span className="px-3.5 py-1.5 rounded-full bg-white/85 text-xs font-semibold text-forest shadow-xs">
-              {occasion.label}
-            </span>
-          </div>
-
           <TimeCapsuleJar
             notes={PREVIEW_NOTES}
             jarTheme={jarTheme}

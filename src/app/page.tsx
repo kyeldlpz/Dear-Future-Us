@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Sparkles, Lock, Users } from "lucide-react";
+import { ArrowRight, Lock, Users } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { LandingJarShowcase } from "@/components/LandingJarShowcase";
 import { CONTRIBUTION_CATEGORIES } from "@/lib/constants";
@@ -21,11 +21,6 @@ export default function HomePage() {
         <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-8 pb-16 sm:pt-14 sm:pb-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
             <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/85 border border-forest/10 text-xs font-bold text-forest shadow-xs">
-                <Sparkles className="w-3.5 h-3.5 text-rose" />
-                Our 2027 Time Capsule
-              </span>
-
               <h1 className="font-display text-[clamp(2.8rem,7vw,5rem)] font-semibold leading-[1.0] tracking-[-0.035em] text-forest-deep">
                 Dear Future Us,{" "}
                 <span className="font-normal italic text-rose">keep today.</span>
