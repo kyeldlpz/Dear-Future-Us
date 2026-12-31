@@ -135,14 +135,47 @@ body {
 }
 
 @keyframes snow-fall {
-  0% { transform: translateY(-10px) translateX(0); opacity: 0; }
-  15% { opacity: 0.9; }
-  85% { opacity: 0.85; }
-  100% { transform: translateY(105vh) translateX(18px); opacity: 0; }
+  0% { transform: translate3d(0, -12vh, 0) rotate(0deg); opacity: 0; }
+  8% { opacity: 0.92; }
+  90% { opacity: 0.9; }
+  100% { transform: translate3d(40px, 118vh, 0) rotate(210deg); opacity: 0; }
 }
 
 .animate-snow-fall {
-  animation: snow-fall 9s linear infinite;
+  animation: snow-fall 10s linear infinite;
+}
+
+@keyframes float-up {
+  0% { transform: translate3d(0, 116vh, 0) rotate(-14deg); opacity: 0; }
+  10% { opacity: 0.9; }
+  90% { opacity: 0.85; }
+  100% { transform: translate3d(28px, -16vh, 0) rotate(18deg); opacity: 0; }
+}
+
+.animate-float-up {
+  animation: float-up 11s linear infinite;
+}
+
+@keyframes drift-across {
+  0% { transform: translate3d(-12vw, 0, 0) rotate(0deg); opacity: 0; }
+  8% { opacity: 0.88; }
+  92% { opacity: 0.88; }
+  100% { transform: translate3d(118vw, -24px, 0) rotate(160deg); opacity: 0; }
+}
+
+.animate-drift-across {
+  animation: drift-across 16s linear infinite;
+}
+
+@keyframes glide-diagonal {
+  0% { transform: translate3d(-10vw, 112vh, 0) rotate(-10deg); opacity: 0; }
+  10% { opacity: 0.9; }
+  90% { opacity: 0.88; }
+  100% { transform: translate3d(112vw, -12vh, 0) rotate(25deg); opacity: 0; }
+}
+
+.animate-glide-diagonal {
+  animation: glide-diagonal 15s linear infinite;
 }
 
 @keyframes float-slow {
@@ -155,19 +188,23 @@ body {
 }
 
 @keyframes firework-burst {
-  0% { transform: scale(0.15); opacity: 0; }
-  18% { opacity: 1; }
-  75% { opacity: 0.9; }
-  100% { transform: scale(1.25); opacity: 0; }
+  0% { transform: translate3d(0, 160px, 0) scale(0.08); opacity: 0; }
+  18% { transform: translate3d(0, 0, 0) scale(0.12); opacity: 1; }
+  30% { transform: translate3d(0, 0, 0) scale(0.65); opacity: 1; }
+  80% { transform: translate3d(0, 0, 0) scale(1.18); opacity: 0.85; }
+  100% { transform: translate3d(0, 12px, 0) scale(1.32); opacity: 0; }
 }
 
 .animate-firework-burst {
-  animation: firework-burst 3.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: firework-burst 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee,
   .animate-snow-fall,
+  .animate-float-up,
+  .animate-drift-across,
+  .animate-glide-diagonal,
   .animate-float-slow,
   .animate-firework-burst {
     animation: none;

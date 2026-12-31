@@ -273,27 +273,25 @@ export function OccasionAtmosphere({
             style={{
               left: p.left,
               top: "-42px",
-              animationDelay: p.delay,
+              animationDelay: `-${(p.id * 0.9) % 10}s`,
               animationDuration: `${7 + (p.id % 5)}s`,
-              opacity: 0.85,
+              opacity: 0.88,
             }}
           >
             <SnowflakeSvg variant={p.id} size={p.size} color={p.color} />
           </div>
         ))}
 
-      {/* Mixed line/solid/stickie hearts for Wedding */}
+      {/* Mixed line/solid/stickie hearts entering from below and floating off top */}
       {theme.particleType === "hearts" &&
         items.map((p) => (
           <div
             key={p.id}
-            className="absolute animate-float-slow"
+            className="absolute top-0 animate-float-up"
             style={{
               left: p.left,
-              top: p.top,
-              transform: `rotate(${p.rot}deg)`,
-              animationDelay: p.delay,
-              animationDuration: p.duration,
+              animationDelay: `-${(p.id * 1.1) % 11}s`,
+              animationDuration: `${9 + (p.id % 5) * 1.4}s`,
               opacity: 0.88,
             }}
           >
@@ -301,36 +299,32 @@ export function OccasionAtmosphere({
           </div>
         ))}
 
-      {/* Bold playful organic Matisse shapes for Barkada */}
+      {/* Bold playful organic shapes entering off-left and drifting off-right */}
       {theme.particleType === "organic" &&
         items.map((p) => (
           <div
             key={p.id}
-            className="absolute animate-float-slow"
+            className="absolute left-0 animate-drift-across"
             style={{
-              left: p.left,
               top: p.top,
-              transform: `rotate(${p.rot}deg)`,
-              animationDelay: p.delay,
-              animationDuration: p.duration,
-              opacity: 0.86,
+              animationDelay: `-${(p.id * 1.3) % 16}s`,
+              animationDuration: `${13 + (p.id % 5) * 2.2}s`,
+              opacity: 0.88,
             }}
           >
             <OrganicShapeSvg variant={p.id} size={p.size} color={p.color} />
           </div>
         ))}
 
-      {/* Crescent moons & stars for Future Self */}
+      {/* Crescent moons & stars gliding diagonally across the screen */}
       {theme.particleType === "moons" &&
         items.map((p) => (
           <div
             key={p.id}
-            className="absolute animate-float-slow"
+            className="absolute left-0 top-0 animate-glide-diagonal"
             style={{
-              left: p.left,
-              top: p.top,
-              animationDelay: p.delay,
-              animationDuration: p.duration,
+              animationDelay: `-${(p.id * 1.2) % 15}s`,
+              animationDuration: `${12 + (p.id % 5) * 2}s`,
               opacity: 0.85,
             }}
           >
