@@ -15,13 +15,37 @@ import { StickerArt, STICKER_PACK } from "@/components/IllustratedStickers";
 import type { ContributionCategoryId } from "@/lib/constants";
 
 const INITIAL_DEMO_NOTES: JarNoteItem[] = [
-  { id: "d1", category: "resolutions", placement_seed: 10123, label: "Resolutions" },
-  { id: "d2", category: "future_self", placement_seed: 20481, label: "Future Self" },
-  { id: "d3", category: "career", placement_seed: 33912, label: "Career Claim" },
-  { id: "d4", category: "delulu", placement_seed: 44107, label: "Delulu Dream" },
-  { id: "d5", category: "predictions", placement_seed: 51209, label: "2027 Bet" },
-  { id: "d6", category: "barkada_message", placement_seed: 67813, label: "For Barkada" },
-];
+  "resolutions",
+  "future_self",
+  "career",
+  "financial",
+  "delulu",
+  "predictions",
+  "barkada_message",
+  "personal_growth",
+  "photos_memories",
+  "custom",
+]
+  .flatMap((category, catIdx) => {
+    const labelMap: Record<string, string> = {
+      resolutions: "Resolutions",
+      future_self: "Future Self",
+      career: "Career Claim",
+      financial: "Money Goal",
+      delulu: "Delulu Dream",
+      predictions: "2027 Bet",
+      barkada_message: "For Barkada",
+      personal_growth: "Growth",
+      photos_memories: "Polaroid",
+      custom: "Freeform",
+    };
+    return [0, 1, 2].map((copy) => ({
+      id: `d-${catIdx}-${copy}`,
+      category,
+      placement_seed: (copy * 10 + catIdx + 1) * 19381,
+      label: labelMap[category] ?? "2027 Note",
+    }));
+  });
 
 export default function HomePage() {
   const [heroTheme, setHeroTheme] = useState("heirloom-apothecary");

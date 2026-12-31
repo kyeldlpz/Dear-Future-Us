@@ -588,7 +588,7 @@ export function TimeCapsuleJar({
           targetPos,
           vel: new THREE.Vector3(0, existingIds.size > 0 ? -0.05 : 0, 0),
           rotVel: new THREE.Vector3(0, 0, (rand() - 0.5) * 0.015),
-          entryDelay: isInitialIntro ? 0.55 + idx * 0.16 : 0,
+          entryDelay: isInitialIntro ? 0.45 + idx * 0.045 : 0,
           entered: !isInitialIntro,
           settled: !isInitialIntro && existingIds.size === 0,
         });
@@ -694,7 +694,7 @@ export function TimeCapsuleJar({
       jarPivot.rotation.x = motion.rotX;
 
       // Beat 3: After tickets have entered, lid smoothly closes & settles shut
-      const ticketsDoneTime = 0.55 + Math.min(notesRef.current.length, 8) * 0.16 + 0.72;
+      const ticketsDoneTime = 0.45 + Math.min(notesRef.current.length, 36) * 0.045 + 0.65;
       const introLidOpen = playIntro && elapsed < ticketsDoneTime;
       const targetLid = lidOpenRef.current || introLidOpen ? 1.38 : 0;
       lidLift += (targetLid - lidLift) * 0.075;
