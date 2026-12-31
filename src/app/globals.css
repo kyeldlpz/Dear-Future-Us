@@ -137,12 +137,17 @@ select:focus-visible {
 }
 
 @keyframes marquee {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(-50%); }
+  0% { transform: translate3d(0%, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
 }
 
 .animate-marquee {
-  animation: marquee 26s linear infinite;
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  animation: marquee 24s linear infinite;
 }
 
 @keyframes snow-fall {
@@ -211,7 +216,6 @@ select:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee,
   .animate-snow-fall,
   .animate-float-up,
   .animate-drift-across,
@@ -220,10 +224,23 @@ select:focus-visible {
   .animate-firework-burst {
     animation: none;
   }
+
+  .animate-marquee {
+    animation: none;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .marquee-dup {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *:not(.animate-marquee),
+  *:not(.animate-marquee)::before,
+  *:not(.animate-marquee)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { useReducedMotion } from "motion/react";
 import { CATEGORY_MAP, type ContributionCategoryId } from "@/lib/constants";
 import { seededRandom, cn } from "@/lib/utils";
 
@@ -112,10 +111,24 @@ function createTicketTexture(
 
   ctx.clearRect(0, 0, 320, 176);
 
-  // Vintage ticket shape with scalloped notches on both ends
+  // Vintage ticket shape with fallback for older mobile Safari (< iOS 16) lacking ctx.roundRect
   ctx.fillStyle = style.bg;
   ctx.beginPath();
-  ctx.roundRect(6, 6, 308, 164, 12);
+  if (typeof ctx.roundRect === "function") {
+    ctx.roundRect(6, 6, 308, 164, 12);
+  } else {
+    const x = 6, y = 6, w = 308, h = 164, r = 12;
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
   ctx.fill();
 
   // Outer ink border
@@ -218,7 +231,6 @@ export function TimeCapsuleJar({
   tagDate,
 }: TimeCapsuleJarProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const prefersReducedMotion = useReducedMotion();
   const palette = useMemo(() => getJarPalette(jarTheme), [jarTheme]);
   const [webglFailed, setWebglFailed] = useState(false);
 
@@ -256,12 +268,22 @@ export function TimeCapsuleJar({
       renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: true,
-        powerPreference: "high-performance",
+        powerPreference: "default",
       });
     } catch {
       setWebglFailed(true);
       return;
     }
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    const handleContextLost = (ev: Event) => {
+      ev.preventDefault();
+      setWebglFailed(true);
+    };
+    renderer.domElement.addEventListener("webglcontextlost", handleContextLost, false);
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -704,11 +726,18 @@ export function TimeCapsuleJar({
     let rafId = 0;
     const playIntro = introSequence && !prefersReducedMotion;
     let lidLift = playIntro ? 1.55 : 0;
-    const startTime = performance.now();
+    // Start intro clock on the FIRST actually rendered frame (after mobile shader/PMREM compile!)
+    let startTime: number | null = null;
+    let lastFrameTime: number | null = null;
 
     const animate = (now: number) => {
       rafId = requestAnimationFrame(animate);
+      if (startTime === null) startTime = now;
+      if (lastFrameTime === null) lastFrameTime = now;
       const elapsed = (now - startTime) / 1000;
+      // Frame-rate normalization so 60Hz, 90Hz, and 120Hz ProMotion iPhones run at identical speed
+      const dt = Math.min(2.0, Math.max(0.5, (now - lastFrameTime) / 16.667));
+      lastFrameTime = now;
 
       // Beat 1: Smooth jar drop-in from above with ease-out cubic settling
       if (playIntro && elapsed < 0.75) {
@@ -716,15 +745,16 @@ export function TimeCapsuleJar({
         const easeOut = 1 - Math.pow(1 - t, 3);
         jarPivot.position.y = (1 - easeOut) * 2.2;
       } else {
-        jarPivot.position.y += (0 - jarPivot.position.y) * 0.14;
+        jarPivot.position.y += (0 - jarPivot.position.y) * Math.min(1, 0.14 * dt);
       }
 
       if (!motion.dragging) {
-        motion.rotY += motion.vRotY;
-        motion.rotX += motion.vRotX;
-        motion.vRotY *= 0.92;
-        motion.vRotX *= 0.92;
-        motion.rotX += (0.06 - motion.rotX) * 0.04;
+        motion.rotY += motion.vRotY * dt;
+        motion.rotX += motion.vRotX * dt;
+        const damp = Math.pow(0.92, dt);
+        motion.vRotY *= damp;
+        motion.vRotX *= damp;
+        motion.rotX += (0.06 - motion.rotX) * Math.min(1, 0.04 * dt);
       }
 
       jarPivot.rotation.y = motion.rotY;
@@ -734,7 +764,7 @@ export function TimeCapsuleJar({
       const ticketsDoneTime = 0.45 + Math.min(notesRef.current.length, 36) * 0.045 + 0.65;
       const introLidOpen = playIntro && elapsed < ticketsDoneTime;
       const targetLid = lidOpenRef.current || introLidOpen ? 1.38 : 0;
-      lidLift += (targetLid - lidLift) * 0.075;
+      lidLift += (targetLid - lidLift) * Math.min(1, 0.075 * dt);
       lidGroup.position.y = 1.24 + lidLift;
       lidGroup.rotation.z = lidOpenRef.current ? -lidLift * 0.35 : -lidLift * 0.06;
       bowGroup.visible = showBowRef.current;
@@ -772,14 +802,15 @@ export function TimeCapsuleJar({
           b.vel.set((b.targetPos.x - b.pos.x) * 0.06, -0.06, (b.targetPos.z - b.pos.z) * 0.05);
         }
 
-        b.vel.y -= 0.0046;
-        b.vel.multiplyScalar(0.95);
+        b.vel.y -= 0.0046 * dt;
+        const velDamp = Math.pow(0.95, dt);
+        b.vel.multiplyScalar(velDamp);
         // Cap max shake speed so wild dragging never tunnels tickets through walls
         if (b.vel.lengthSq() > 0.14 * 0.14) {
           b.vel.setLength(0.14);
         }
-        b.rotVel.multiplyScalar(0.94);
-        b.pos.add(b.vel);
+        b.rotVel.multiplyScalar(Math.pow(0.94, dt));
+        b.pos.addScaledVector(b.vel, dt);
 
         if (!b.settled && b.pos.y <= 0.42) {
           b.settled = true;
@@ -793,7 +824,7 @@ export function TimeCapsuleJar({
         // Keep tickets strictly planar in their Z-layer (never clipping or edge-on!)
         b.mesh.rotation.x = 0;
         b.mesh.rotation.y = 0;
-        b.mesh.rotation.z = Math.max(-0.52, Math.min(0.52, b.mesh.rotation.z + b.rotVel.z));
+        b.mesh.rotation.z = Math.max(-0.52, Math.min(0.52, b.mesh.rotation.z + b.rotVel.z * dt));
       }
 
       // 2D XY separation inside each layer band so tickets fan out cleanly
@@ -830,6 +861,7 @@ export function TimeCapsuleJar({
     return () => {
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      renderer.domElement.removeEventListener("webglcontextlost", handleContextLost);
       renderer.domElement.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
@@ -837,7 +869,7 @@ export function TimeCapsuleJar({
       pmrem.dispose();
       renderer.dispose();
     };
-  }, [interactive3D, prefersReducedMotion]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [interactive3D]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const s = sceneRefs.current;
