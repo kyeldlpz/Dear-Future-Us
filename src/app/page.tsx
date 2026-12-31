@@ -195,10 +195,7 @@ export default function HomePage() {
             id="stickers"
             className="lg:col-span-4 xl:col-span-3 rounded-[28px] border-2 border-[#1F2A44] bg-[#F2D35B] p-4 sm:p-5 flex flex-col justify-between gap-3"
           >
-            <div className="space-y-0.5">
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#1F2A44]/75">
-                Pick &amp; Drop
-              </p>
+            <div>
               <h2 className="font-display text-xl xl:text-2xl font-bold tracking-[-0.02em] leading-tight text-[#1F2A44]">
                 Tap to drop in jar
               </h2>
