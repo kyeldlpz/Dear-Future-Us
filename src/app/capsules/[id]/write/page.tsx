@@ -11,7 +11,6 @@ import {
   Users,
   EyeOff,
   Check,
-  Sparkles,
   Save,
   Camera,
   Mic,
@@ -841,7 +840,6 @@ export default function WriteContributionPage() {
                 onClick={handleSubmitNote}
                 className="inline-flex items-center gap-2 px-7 py-3.5 min-h-[52px] bg-[#1F2A44] text-[#F2D35B] border-2 border-[#1F2A44] text-xs sm:text-sm font-extrabold uppercase tracking-[0.05em] rounded-full shadow-[4px_4px_0_#C8322B] cursor-pointer"
               >
-                <Sparkles className="w-4 h-4" />
                 Seal into Jar
               </button>
             </div>

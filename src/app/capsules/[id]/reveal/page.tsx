@@ -4,7 +4,6 @@ import React, { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  Sparkles,
   Lock,
   ArrowLeft,
   Share2,
@@ -267,7 +266,6 @@ export default function RevealPage() {
                 onClick={handleOpenJar}
                 className="inline-flex items-center gap-2 px-8 py-4 min-h-[54px] bg-[#C8322B] text-[#F7EBD8] border-2 border-[#1F2A44] font-extrabold uppercase tracking-[0.06em] text-sm rounded-full shadow-[4px_4px_0_#1F2A44] cursor-pointer hover:-translate-y-0.5 transition-transform"
               >
-                <Sparkles className="w-4 h-4" />
                 Open Our Capsule
               </button>
               {actionMsg?.tone === "error" && (

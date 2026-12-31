@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, ArrowLeft, ArrowRight, Calendar, Sparkles, Settings } from "lucide-react";
+import { Plus, ArrowLeft, ArrowRight, Calendar, Settings } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SpecimenTag } from "@/components/StationeryBadges";
 import { getLifecycleLabel, type LifecycleStatus } from "@/lib/lifecycle";
@@ -113,7 +113,6 @@ export default function DashboardPage() {
 
         {!loading && !needsAuth && !error && capsules.length === 0 && (
           <div className="bg-parchment-light border border-dashed border-forest/30 p-10 rounded-[3px] text-center space-y-4">
-            <Sparkles className="w-8 h-8 text-gold mx-auto" />
             <h2 className="font-display text-2xl text-forest">No jars on your shelf yet</h2>
             <p className="text-sm text-ink-muted max-w-sm mx-auto">
               Start a 2027 capsule for your barkada, or paste an invitation link from a friend.

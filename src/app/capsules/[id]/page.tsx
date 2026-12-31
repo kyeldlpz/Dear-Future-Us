@@ -8,7 +8,6 @@ import {
   Plus,
   Share2,
   Lock,
-  Sparkles,
   Copy,
   Check,
   Users,
@@ -320,7 +319,6 @@ export default function SharedCapsulePage() {
                     href={`/capsules/${capsule.id}/reveal`}
                     className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[52px] bg-[#C8322B] text-[#F7EBD8] border-2 border-[#1F2A44] font-extrabold uppercase tracking-[0.05em] text-xs sm:text-sm rounded-full shadow-[3px_3px_0_#1F2A44] hover:-translate-y-0.5 transition-all"
                   >
-                    <Sparkles className="w-4 h-4" />
                     Open Our Capsule
                   </Link>
                 )}

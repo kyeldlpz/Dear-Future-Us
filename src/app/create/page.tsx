@@ -8,7 +8,7 @@ import {
   ArrowRight,
   Check,
   Copy,
-  Sparkles,
+  GraduationCap,
   Calendar,
   Users,
   Heart,
@@ -43,7 +43,7 @@ const OCCASIONS: Array<{
 }> = [
   { id: "new-year", label: "New Year 2027", defaultFor: "Our Barkada", icon: PartyPopper },
   { id: "barkada", label: "Barkada Circle", defaultFor: "The Group Chat", icon: Users },
-  { id: "graduation", label: "Graduation", defaultFor: "Class of 2027", icon: Sparkles },
+  { id: "graduation", label: "Graduation", defaultFor: "Class of 2027", icon: GraduationCap },
   { id: "christmas", label: "Christmas", defaultFor: "Our Family", icon: Gift },
   { id: "wedding", label: "Wedding", defaultFor: "The Newlyweds", icon: Heart },
   { id: "future-self", label: "Future Self", defaultFor: "2027 Me", icon: Briefcase },
@@ -238,7 +238,7 @@ export default function CreateCapsulePage() {
       >
         <div className="w-full max-w-md bg-white rounded-[28px] p-8 shadow-[0_20px_60px_rgba(42,49,38,0.12)] text-center space-y-6">
           <div className="w-14 h-14 rounded-full bg-sage-soft text-forest inline-flex items-center justify-center mx-auto">
-            <Sparkles className="w-7 h-7" />
+            <Check className="w-7 h-7" />
           </div>
           <div className="space-y-2">
             <h1 className="font-display text-3xl font-semibold text-forest">
@@ -371,8 +371,6 @@ export default function CreateCapsulePage() {
                   >
                     {done ? (
                       <Check className="w-3.5 h-3.5 text-sage" />
-                    ) : active ? (
-                      <Sparkles className="w-3 h-3 text-rose" />
                     ) : null}
                     {s.label}
                   </button>
@@ -672,7 +670,6 @@ export default function CreateCapsulePage() {
                   disabled={isSubmitting}
                   className="w-full shrink-0 inline-flex items-center justify-center gap-2 min-h-[54px] bg-forest-deep text-white font-semibold text-sm rounded-full hover:bg-forest transition-all shadow-md cursor-pointer disabled:opacity-60"
                 >
-                  <Sparkles className="w-4 h-4 text-gold" />
                   {isSubmitting ? "Creating your jar…" : "Create Jar & Get Invite Link"}
                 </button>
               </div>
