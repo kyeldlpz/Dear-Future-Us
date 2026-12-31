@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+:root {
+  --parchment: #F7F1E5;
+  --parchment-deep: #EFE6D5;
+  --parchment-light: #FCF9F2;
+  --sage: #64785A;
+  --sage-soft: #DCE4D7;
+  --forest: #384633;
+  --forest-deep: #242E20;
+  --sand: #D9BCA3;
+  --sand-soft: #EADAC9;
+  --rose: #C58B7C;
+  --rose-soft: #EFE0DA;
+  --gold: #C6A66B;
+  --gold-soft: #EFE4CA;
+  --ink: #2A3126;
+  --ink-muted: #5C6255;
+
+  --shadow-paper: 0 2px 6px rgba(56, 70, 51, 0.08), 0 1px 2px rgba(56, 70, 51, 0.06);
+  --shadow-elevated: 0 12px 28px rgba(56, 70, 51, 0.12), 0 4px 10px rgba(56, 70, 51, 0.06);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@theme inline {
+  --color-parchment: var(--parchment);
+  --color-parchment-deep: var(--parchment-deep);
+  --color-parchment-light: var(--parchment-light);
+  --color-sage: var(--sage);
+  --color-sage-soft: var(--sage-soft);
+  --color-forest: var(--forest);
+  --color-forest-deep: var(--forest-deep);
+  --color-sand: var(--sand);
+  --color-sand-soft: var(--sand-soft);
+  --color-rose: var(--rose);
+  --color-rose-soft: var(--rose-soft);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-hand: var(--font-caveat), cursive;
+}
+
+html {
+  background-color: var(--parchment);
+  color: var(--ink);
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+body {
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  background-color: var(--parchment);
+  color: var(--ink);
+  min-height: 100svh;
+  overflow-x: clip;
+  background-image:
+    radial-gradient(rgba(56, 70, 51, 0.035) 1px, transparent 1px),
+    radial-gradient(rgba(198, 166, 107, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px, 37px 37px;
+  background-position: 0 0, 11px 13px;
+}
+
+/* Tactile stationery ruled paper */
+.paper-ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 31px,
+    rgba(100, 120, 90, 0.14) 32px
+  );
+}
+
+/* Perforated postage stamp edge */
+.stamp-border {
+  border: 1.5px dashed rgba(56, 70, 51, 0.35);
+  outline: 4px solid var(--parchment-light);
+  outline-offset: -8px;
+  box-shadow: var(--shadow-paper);
+}
+
+/* Allo-inspired playful tabular numbers for tickets, dates & counts */
+.tabular-nums-expressive {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
+/* Gentle paper grain overlay for editorial headers */
+.paper-grain {
+  position: relative;
+}
+.paper-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Accessible focus ring */
+:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
+}
+
+/* Safe area bottom padding for iOS notch / home indicator */
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
