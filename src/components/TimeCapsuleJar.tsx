@@ -165,6 +165,7 @@ interface TimeCapsuleJarProps {
   notes: JarNoteItem[];
   jarTheme?: string;
   lidOpen?: boolean;
+  introSequence?: boolean;
   droppingNoteCategory?: ContributionCategoryId | string | null;
   onNoteClick?: (note: JarNoteItem) => void;
   size?: "sm" | "md" | "lg";
@@ -182,8 +183,11 @@ interface NoteBody3D {
   id: string;
   mesh: THREE.Group;
   pos: THREE.Vector3;
+  targetPos: THREE.Vector3;
   vel: THREE.Vector3;
   rotVel: THREE.Vector3;
+  entryDelay: number;
+  entered: boolean;
 }
 
 const MAX_3D_NOTES = 36;
@@ -192,6 +196,7 @@ export function TimeCapsuleJar({
   notes,
   jarTheme = "heirloom-apothecary",
   lidOpen = false,
+  introSequence = false,
   size = "lg",
   className,
   showCountTag = false,
@@ -501,12 +506,18 @@ export function TimeCapsuleJar({
 
         const col = idx % 3;
         const row = Math.floor(idx / 3);
-        const pos = new THREE.Vector3(
+        const targetPos = new THREE.Vector3(
           (col - 1) * 0.44 + (rand() - 0.5) * 0.14,
           -0.78 + row * 0.46 + (rand() - 0.5) * 0.12,
           (rand() - 0.5) * 0.36
         );
+        const isInitialIntro = introSequence && !prefersReducedMotion && existingIds.size === 0;
+        const pos = isInitialIntro
+          ? new THREE.Vector3(targetPos.x * 0.45, 3.1, targetPos.z * 0.35)
+          : new THREE.Vector3(targetPos.x * 0.4, existingIds.size > 0 ? 1.55 : targetPos.y, targetPos.z * 0.35);
+
         g.position.copy(pos);
+        g.visible = !isInitialIntro;
         // Keep tickets mostly upright & facing forward so labels stay legible
         g.rotation.set(
           (rand() - 0.5) * 0.25,
@@ -519,8 +530,15 @@ export function TimeCapsuleJar({
           id: n.id,
           mesh: g,
           pos,
-          vel: new THREE.Vector3((rand() - 0.5) * 0.02, 0.015, (rand() - 0.5) * 0.02),
-          rotVel: new THREE.Vector3((rand() - 0.5) * 0.03, (rand() - 0.5) * 0.03, (rand() - 0.5) * 0.03),
+          targetPos,
+          vel: new THREE.Vector3(0, existingIds.size > 0 ? -0.05 : 0, 0),
+          rotVel: new THREE.Vector3(
+            (rand() - 0.5) * 0.02,
+            (rand() - 0.5) * 0.02,
+            (rand() - 0.5) * 0.02
+          ),
+          entryDelay: isInitialIntro ? 0.55 + idx * 0.16 : 0,
+          entered: !isInitialIntro,
         });
       });
     };
@@ -597,9 +615,22 @@ export function TimeCapsuleJar({
     ro.observe(el);
 
     let rafId = 0;
-    let lidLift = 0;
-    const animate = () => {
+    const playIntro = introSequence && !prefersReducedMotion;
+    let lidLift = playIntro ? 1.55 : 0;
+    const startTime = performance.now();
+
+    const animate = (now: number) => {
       rafId = requestAnimationFrame(animate);
+      const elapsed = (now - startTime) / 1000;
+
+      // Beat 1: Smooth jar drop-in from above with ease-out cubic settling
+      if (playIntro && elapsed < 0.75) {
+        const t = Math.min(1, elapsed / 0.75);
+        const easeOut = 1 - Math.pow(1 - t, 3);
+        jarPivot.position.y = (1 - easeOut) * 2.2;
+      } else {
+        jarPivot.position.y += (0 - jarPivot.position.y) * 0.14;
+      }
 
       if (!motion.dragging) {
         motion.rotY += motion.vRotY;
@@ -612,38 +643,47 @@ export function TimeCapsuleJar({
       jarPivot.rotation.y = motion.rotY;
       jarPivot.rotation.x = motion.rotX;
 
-      const targetLid = lidOpenRef.current ? 1.15 : 0;
-      lidLift += (targetLid - lidLift) * 0.08;
-      lidGroup.position.y = 1.2 + lidLift;
-      lidGroup.rotation.z = -lidLift * 0.35;
+      // Beat 3: After tickets have entered, lid smoothly closes & settles shut
+      const ticketsDoneTime = 0.55 + Math.min(notesRef.current.length, 8) * 0.16 + 0.72;
+      const introLidOpen = playIntro && elapsed < ticketsDoneTime;
+      const targetLid = lidOpenRef.current || introLidOpen ? 1.38 : 0;
+      lidLift += (targetLid - lidLift) * 0.075;
+      lidGroup.position.y = 1.24 + lidLift;
+      lidGroup.rotation.z = lidOpenRef.current ? -lidLift * 0.35 : -lidLift * 0.06;
       bowGroup.visible = showBowRef.current;
 
       const bodies = sceneRefs.current.bodies;
       for (const b of bodies) {
-        b.vel.y -= 0.0042;
+        if (!b.entered) {
+          if (elapsed < b.entryDelay) continue;
+          b.entered = true;
+          b.mesh.visible = true;
+          b.vel.set((b.targetPos.x - b.pos.x) * 0.06, -0.06, (b.targetPos.z - b.pos.z) * 0.05);
+        }
+
+        b.vel.y -= 0.0046;
         b.vel.multiplyScalar(0.95);
         b.rotVel.multiplyScalar(0.94);
         b.pos.add(b.vel);
 
-        const maxR = b.pos.y < -0.55 ? 0.62 : 0.74;
-        const r = Math.hypot(b.pos.x, b.pos.z);
-        if (r > maxR) {
-          const s = maxR / r;
-          b.pos.x *= s;
-          b.pos.z *= s;
-          b.vel.x *= -0.48;
-          b.vel.z *= -0.48;
-        }
-        if (b.pos.y < -0.84) {
-          b.pos.y = -0.84;
-          b.vel.y *= -0.3;
-          b.vel.x *= 0.82;
-          b.vel.z *= 0.82;
-          b.rotVel.multiplyScalar(0.75);
-        }
-        if (b.pos.y > 0.48) {
-          b.pos.y = 0.48;
-          b.vel.y *= -0.4;
+        // Allow tickets to glide cleanly in through the open neck before enforcing top clamp
+        if (b.pos.y <= 0.48) {
+          const maxR = b.pos.y < -0.55 ? 0.62 : 0.74;
+          const r = Math.hypot(b.pos.x, b.pos.z);
+          if (r > maxR) {
+            const s = maxR / r;
+            b.pos.x *= s;
+            b.pos.z *= s;
+            b.vel.x *= -0.48;
+            b.vel.z *= -0.48;
+          }
+          if (b.pos.y < -0.84) {
+            b.pos.y = -0.84;
+            b.vel.y *= -0.28;
+            b.vel.x *= 0.82;
+            b.vel.z *= 0.82;
+            b.rotVel.multiplyScalar(0.75);
+          }
         }
 
         b.mesh.position.copy(b.pos);
@@ -652,13 +692,15 @@ export function TimeCapsuleJar({
         b.mesh.rotation.z += b.rotVel.z;
       }
 
-      // Pairwise 3D separation so tickets spread out naturally instead of clumping
+      // Pairwise 3D separation only among entered tickets
       const minDist = 0.56;
       const diff = new THREE.Vector3();
       for (let i = 0; i < bodies.length; i++) {
+        const a = bodies[i]!;
+        if (!a.entered || a.pos.y > 0.65) continue;
         for (let j = i + 1; j < bodies.length; j++) {
-          const a = bodies[i]!;
           const b = bodies[j]!;
+          if (!b.entered || b.pos.y > 0.65) continue;
           diff.subVectors(b.pos, a.pos);
           const d = diff.length();
           if (d > 0.0001 && d < minDist) {
@@ -674,7 +716,7 @@ export function TimeCapsuleJar({
 
       renderer.render(scene, camera);
     };
-    animate();
+    rafId = requestAnimationFrame(animate);
 
     return () => {
       cancelAnimationFrame(rafId);

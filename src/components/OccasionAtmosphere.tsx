@@ -17,7 +17,7 @@ export interface OccasionThemeConfig {
   id: OccasionAtmosphereId;
   stageBg: string;
   textTone: "dark" | "light";
-  particleType: "snow" | "confetti" | "petals" | "sparkle" | "bubbles";
+  particleType: "snow" | "confetti" | "petals" | "sparkle" | "bubbles" | "fireworks";
   particleColors: string[];
   hasHills?: boolean;
   hillColor?: string;
@@ -26,10 +26,10 @@ export interface OccasionThemeConfig {
 export const OCCASION_THEMES: Record<OccasionAtmosphereId, OccasionThemeConfig> = {
   "new-year": {
     id: "new-year",
-    stageBg: "radial-gradient(circle at 32% 26%, #283D66 0%, #16223B 56%, #0D1426 100%)",
+    stageBg: "radial-gradient(circle at 32% 24%, #243860 0%, #121D36 58%, #090F1E 100%)",
     textTone: "light",
-    particleType: "sparkle",
-    particleColors: ["#F2D35B", "#85CED1", "#FFFDF6", "#F08C83"],
+    particleType: "fireworks",
+    particleColors: ["#F2D35B", "#85CED1", "#F08C83", "#FFFFFF"],
   },
   barkada: {
     id: "barkada",
@@ -117,7 +117,55 @@ export function OccasionAtmosphere({
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
-      {particles.map((p) => {
+      {theme.particleType === "fireworks" &&
+        !prefersReducedMotion &&
+        [
+          { left: "14%", top: "18%", size: 150, color: "#F2D35B", delay: "0s", dur: "3.4s" },
+          { left: "44%", top: "12%", size: 180, color: "#85CED1", delay: "1.1s", dur: "3.8s" },
+          { left: "26%", top: "52%", size: 130, color: "#F08C83", delay: "2.0s", dur: "3.2s" },
+          { left: "58%", top: "42%", size: 140, color: "#FFFFFF", delay: "0.5s", dur: "3.6s" },
+          { left: "8%", top: "68%", size: 120, color: "#F2D35B", delay: "2.6s", dur: "3.5s" },
+        ].map((fw, idx) => (
+          <svg
+            key={`fw-${idx}`}
+            viewBox="0 0 120 120"
+            className="absolute animate-firework-burst"
+            style={{
+              left: fw.left,
+              top: fw.top,
+              width: `${fw.size}px`,
+              height: `${fw.size}px`,
+              animationDelay: fw.delay,
+              animationDuration: fw.dur,
+            }}
+          >
+            {Array.from({ length: 12 }).map((_, ray) => {
+              const a = (ray / 12) * Math.PI * 2;
+              const x1 = 60 + Math.cos(a) * 14;
+              const y1 = 60 + Math.sin(a) * 14;
+              const x2 = 60 + Math.cos(a) * 48;
+              const y2 = 60 + Math.sin(a) * 48;
+              return (
+                <g key={ray}>
+                  <line
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    stroke={fw.color}
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                  />
+                  <circle cx={x2} cy={y2} r="3" fill="#FFFFFF" />
+                </g>
+              );
+            })}
+            <circle cx="60" cy="60" r="4" fill="#FFFFFF" />
+          </svg>
+        ))}
+
+      {theme.particleType !== "fireworks" &&
+        particles.map((p) => {
         if (theme.particleType === "sparkle") {
           return (
             <svg

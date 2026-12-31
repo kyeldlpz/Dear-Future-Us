@@ -129,18 +129,14 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* RIGHT: Real 3D Glass Jar with playful bouncy drop-in on load */}
-            <motion.div
-              initial={prefersReducedMotion ? false : { opacity: 0, y: -48, scale: 0.86 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ type: "spring", stiffness: 180, damping: 16, delay: 0.12 }}
-              className="lg:col-span-6 flex flex-col items-center"
-            >
+            {/* RIGHT: Real 3D Glass Jar with choreographed drop → fill → close intro */}
+            <div className="lg:col-span-6 flex flex-col items-center">
               <TimeCapsuleJar
                 notes={notes}
                 jarTheme={heroTheme}
                 size="lg"
                 interactive3D
+                introSequence
                 showCountTag={false}
                 label="2027"
               />
@@ -164,7 +160,7 @@ export default function HomePage() {
                   {justAdded ? `+ ${justAdded}!` : `${notes.length} notes · drag to spin`}
                 </span>
               </div>
-            </motion.div>
+            </div>
           </div>
         </section>
 
