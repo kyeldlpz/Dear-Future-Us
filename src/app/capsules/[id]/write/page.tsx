@@ -827,7 +827,7 @@ export default function WriteContributionPage() {
               </p>
             )}
 
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setStep("prompts")}
@@ -838,7 +838,7 @@ export default function WriteContributionPage() {
               <button
                 type="button"
                 onClick={handleSubmitNote}
-                className="inline-flex items-center gap-2 px-7 py-3.5 min-h-[52px] bg-[#1F2A44] text-[#F2D35B] border-2 border-[#1F2A44] text-xs sm:text-sm font-extrabold uppercase tracking-[0.05em] rounded-full shadow-[4px_4px_0_#C8322B] cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 min-h-[52px] bg-[#1F2A44] text-[#F2D35B] border-2 border-[#1F2A44] text-xs sm:text-sm font-extrabold uppercase tracking-[0.05em] rounded-full shadow-[4px_4px_0_#C8322B] cursor-pointer flex-1 sm:flex-none"
               >
                 Seal into Jar
               </button>

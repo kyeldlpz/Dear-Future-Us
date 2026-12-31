@@ -203,7 +203,7 @@ export default function SharedCapsulePage() {
     <div className="min-h-screen flex flex-col bg-[#F7EBD8] text-[#1F2A44]">
       <SiteHeader />
       <main className="flex-1 mx-auto max-w-6xl w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-5">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <Link
             href="/dashboard"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] text-[#1F2A44] hover:bg-[#F2D35B] transition-colors shadow-[2px_2px_0_#1F2A44]"
@@ -272,7 +272,7 @@ export default function SharedCapsulePage() {
                         style={{ backgroundColor: part.bg }}
                         className="border-2 border-[#1F2A44] py-2.5 text-center rounded-[14px] shadow-[2px_2px_0_#1F2A44]"
                       >
-                        <div className="font-display text-2xl sm:text-3xl font-bold text-[#1F2A44] leading-none">
+                        <div className="font-display text-xl sm:text-3xl font-bold text-[#1F2A44] leading-none px-0.5">
                           {String(part.v).padStart(2, "0")}
                         </div>
                         <div className="text-[9px] uppercase tracking-[0.1em] text-[#1F2A44]/75 font-extrabold mt-1">
@@ -428,16 +428,16 @@ export default function SharedCapsulePage() {
 
       {/* Invite Modal */}
       {inviteOpen && (
-        <div className="fixed inset-0 z-50 bg-[#1F2A44]/55 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#FFFDF8] border-2 border-[#1F2A44] p-6 rounded-[24px] shadow-[6px_6px_0_#1F2A44] space-y-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl font-bold text-[#1F2A44]">
+        <div className="fixed inset-0 z-50 bg-[#1F2A44]/55 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="w-full max-w-md max-h-[calc(100svh-1.5rem)] overflow-y-auto bg-[#FFFDF8] border-2 border-[#1F2A44] p-5 sm:p-6 rounded-[24px] shadow-[6px_6px_0_#1F2A44] space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-2xl font-bold text-[#1F2A44] min-w-0">
                 Invite Friends
               </h2>
               <button
                 type="button"
                 onClick={() => setInviteOpen(false)}
-                className="w-9 h-9 inline-flex items-center justify-center rounded-full border-2 border-[#1F2A44]/20 text-[#1F2A44] hover:bg-[#F7EBD8] cursor-pointer"
+                className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full border-2 border-[#1F2A44]/20 text-[#1F2A44] hover:bg-[#F7EBD8] cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -447,7 +447,7 @@ export default function SharedCapsulePage() {
             <button
               type="button"
               onClick={generateInvite}
-              className="w-full min-h-[48px] bg-[#F2D35B] text-[#1F2A44] border-2 border-[#1F2A44] text-sm font-extrabold uppercase tracking-[0.05em] rounded-full shadow-[3px_3px_0_#1F2A44] cursor-pointer"
+              className="w-full min-h-[48px] bg-[#F2D35B] text-[#1F2A44] border-2 border-[#1F2A44] text-xs sm:text-sm font-extrabold uppercase tracking-[0.05em] rounded-full shadow-[3px_3px_0_#1F2A44] cursor-pointer"
             >
               Generate New Invite Link
             </button>
@@ -459,11 +459,11 @@ export default function SharedCapsulePage() {
             {newInviteUrl && (
               <div className="space-y-2">
                 <p className="text-xs font-bold text-[#2A7F9E]">Copy this new link now (shown once):</p>
-                <div className="flex gap-2">
+                <div className="flex items-stretch gap-2 w-full">
                   <input
                     readOnly
                     value={newInviteUrl}
-                    className="flex-1 min-h-[42px] px-3 bg-[#F7EBD8] border-2 border-[#1F2A44]/25 rounded-[12px] text-xs font-mono"
+                    className="flex-1 min-w-0 min-h-[44px] px-3 bg-[#F7EBD8] border-2 border-[#1F2A44]/25 rounded-[12px] text-xs font-mono truncate"
                   />
                   <button
                     type="button"
@@ -476,7 +476,7 @@ export default function SharedCapsulePage() {
                         setInviteError("Copy failed — select and copy the link manually.");
                       }
                     }}
-                    className="px-3.5 bg-[#1F2A44] text-[#F2D35B] rounded-[12px] cursor-pointer"
+                    className="shrink-0 px-3.5 min-w-[44px] bg-[#1F2A44] text-[#F2D35B] rounded-[12px] inline-flex items-center justify-center cursor-pointer"
                     aria-label="Copy link"
                   >
                     {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -485,15 +485,15 @@ export default function SharedCapsulePage() {
               </div>
             )}
 
-            <div className="space-y-2 max-h-48 overflow-y-auto">
+            <div className="space-y-2 max-h-52 overflow-y-auto pr-0.5">
               {invitations.map((inv) => (
                 <div
                   key={inv.id}
-                  className="flex items-center justify-between p-3 bg-[#F7EBD8] border-2 border-[#1F2A44]/20 rounded-[14px] text-xs"
+                  className="flex items-center justify-between gap-2 p-3 bg-[#F7EBD8] border-2 border-[#1F2A44]/20 rounded-[14px] text-xs"
                 >
-                  <div>
-                    <p className="font-bold text-[#1F2A44]">{inv.label}</p>
-                    <p className="text-[#1F2A44]/70">
+                  <div className="min-w-0">
+                    <p className="font-bold text-[#1F2A44] truncate">{inv.label}</p>
+                    <p className="text-[#1F2A44]/70 break-words">
                       ···{inv.token_hint} · {inv.uses_count} joined
                       {inv.revoked_at && " · Revoked"}
                     </p>
@@ -502,7 +502,7 @@ export default function SharedCapsulePage() {
                     <button
                       type="button"
                       onClick={() => revokeInvite(inv.id)}
-                      className="text-[#C8322B] hover:opacity-75 p-2 cursor-pointer"
+                      className="shrink-0 text-[#C8322B] hover:opacity-75 p-2 cursor-pointer"
                       aria-label="Revoke invitation"
                     >
                       <Trash2 className="w-4 h-4" />

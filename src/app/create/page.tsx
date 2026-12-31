@@ -236,7 +236,7 @@ export default function CreateCapsulePage() {
         className="min-h-screen flex flex-col items-center justify-center p-4"
         style={{ backgroundColor: palette.stageBg }}
       >
-        <div className="w-full max-w-md bg-white rounded-[28px] p-8 shadow-[0_20px_60px_rgba(42,49,38,0.12)] text-center space-y-6">
+        <div className="w-full max-w-md bg-white rounded-[28px] p-6 sm:p-8 shadow-[0_20px_60px_rgba(42,49,38,0.12)] border-2 border-[#1F2A44] text-center space-y-6">
           <div className="w-14 h-14 rounded-full bg-sage-soft text-forest inline-flex items-center justify-center mx-auto">
             <Check className="w-7 h-7" />
           </div>
@@ -249,11 +249,11 @@ export default function CreateCapsulePage() {
             </p>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2 w-full">
             <input
               readOnly
               value={createdResult.inviteUrl}
-              className="flex-1 min-h-[46px] px-3.5 bg-parchment/70 border border-forest/15 rounded-full text-xs font-mono text-forest"
+              className="flex-1 min-w-0 min-h-[46px] px-3.5 bg-parchment/70 border border-forest/15 rounded-full text-xs font-mono text-forest truncate"
             />
             <button
               type="button"
@@ -266,7 +266,7 @@ export default function CreateCapsulePage() {
                   setCopied(false);
                 }
               }}
-              className="inline-flex items-center gap-1.5 px-5 min-h-[46px] bg-forest-deep text-white text-xs font-bold rounded-full cursor-pointer"
+              className="shrink-0 inline-flex items-center justify-center gap-1.5 px-5 min-h-[46px] bg-forest-deep text-white text-xs font-bold rounded-full cursor-pointer"
             >
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               {copied ? "Copied" : "Copy"}
@@ -494,7 +494,7 @@ export default function CreateCapsulePage() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div className="space-y-1">
+                  <div className="space-y-1 min-w-0">
                     <label className="text-[11px] font-bold text-ink-muted uppercase tracking-[0.06em]">
                       Close notes
                     </label>
@@ -505,10 +505,10 @@ export default function CreateCapsulePage() {
                         setRevealPreset("custom");
                         setClosesAt(e.target.value);
                       }}
-                      className="w-full min-h-[44px] px-3 rounded-[12px] border border-forest/15 text-xs text-forest outline-none focus:border-forest"
+                      className="w-full max-w-full min-w-0 min-h-[44px] px-3 rounded-[12px] border border-forest/15 text-xs text-forest outline-none focus:border-forest"
                     />
                   </div>
-                  <div className="space-y-1">
+                  <div className="space-y-1 min-w-0">
                     <label className="text-[11px] font-bold text-ink-muted uppercase tracking-[0.06em]">
                       Reveal date &amp; time
                     </label>
@@ -519,7 +519,7 @@ export default function CreateCapsulePage() {
                         setRevealPreset("custom");
                         setRevealsAt(e.target.value);
                       }}
-                      className="w-full min-h-[44px] px-3 rounded-[12px] border border-forest/15 text-xs text-forest outline-none focus:border-forest"
+                      className="w-full max-w-full min-w-0 min-h-[44px] px-3 rounded-[12px] border border-forest/15 text-xs text-forest outline-none focus:border-forest"
                     />
                   </div>
                 </div>
