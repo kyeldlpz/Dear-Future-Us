@@ -25,12 +25,13 @@ export default function HomePage() {
                 <p className="font-hand text-2xl sm:text-3xl text-rose font-semibold leading-tight">
                   Our 2027 Time Capsule
                 </p>
-                <h1 className="font-display text-[clamp(2.8rem,7vw,5.1rem)] font-light leading-[1.02] tracking-[-0.03em] text-forest">
-                  A little piece of{" "}
-                  <span className="font-semibold italic text-forest-deep">today,</span>{" "}
-                  saved for{" "}
-                  <span className="font-semibold text-sage">tomorrow.</span>
+                <h1 className="font-display text-[clamp(3rem,8vw,5.6rem)] font-medium leading-[0.95] tracking-[-0.04em] text-forest">
+                  Dear Future{" "}
+                  <span className="italic font-normal text-sage">Us,</span>
                 </h1>
+                <p className="font-display text-[clamp(1.5rem,3.4vw,2.2rem)] font-light leading-[1.15] tracking-[-0.02em] text-forest-deep/85">
+                  A little piece of today, saved for tomorrow.
+                </p>
               </div>
 
               <p className="text-base sm:text-lg leading-relaxed text-ink-muted max-w-[46ch]">

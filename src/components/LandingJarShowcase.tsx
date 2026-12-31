@@ -1,10 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "motion/react";
 import { Plus, RotateCcw } from "lucide-react";
 import { TimeCapsuleJar, type JarNoteItem } from "./TimeCapsuleJar";
-import { WaxSealBadge } from "./StationeryBadges";
+import {
+  CutoutGoldSealSticker,
+  CutoutPolaroidSticker,
+  CutoutToastSticker,
+  HandDrawnArrow,
+} from "./CollageStickers";
 import { CONTRIBUTION_CATEGORIES, type ContributionCategoryId } from "@/lib/constants";
 
 const INITIAL_DEMO_NOTES: JarNoteItem[] = [
@@ -50,30 +54,18 @@ export function LandingJarShowcase() {
   };
 
   return (
-    <div className="relative flex flex-col items-center">
-      {/* Playful Allo-inspired floating stamp accents */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="absolute -top-2 right-2 sm:right-6 z-20 rotate-12"
-      >
-        <WaxSealBadge tone="rose" className="w-[74px] h-[74px] sm:w-[86px] sm:h-[86px]">
-          <div className="flex flex-col items-center">
-            <span className="text-[9px] uppercase tracking-[0.14em] opacity-85">Opens</span>
-            <span className="text-base sm:text-lg font-extrabold tabular-nums-expressive">2027</span>
-            <span className="text-[8px] uppercase tracking-[0.1em] opacity-80">Dec 31</span>
-          </div>
-        </WaxSealBadge>
-      </motion.div>
+    <div className="relative flex flex-col items-center pt-4 pb-2">
+      {/* Die-cut zine collage stickers floating around the 3D jar */}
+      <CutoutToastSticker className="absolute -top-4 -left-1 sm:left-0 w-[96px] sm:w-[126px] z-20 -rotate-12" />
+      <HandDrawnArrow className="absolute top-[74px] left-[76px] sm:left-[104px] w-11 sm:w-14 z-10 rotate-[12deg] hidden sm:block" />
 
-      <div className="absolute top-16 -left-2 sm:left-2 z-20 -rotate-6 hidden sm:block">
-        <div className="bg-parchment-light border border-forest/20 px-3 py-1.5 rounded-[3px] shadow-sm">
-          <p className="font-hand text-xl text-forest leading-none">
-            fold &amp; seal
-          </p>
-        </div>
-      </div>
+      <CutoutGoldSealSticker className="absolute -top-3 -right-1 sm:right-0 w-[92px] sm:w-[116px] z-20 rotate-12" />
+      <HandDrawnArrow
+        flip
+        className="absolute top-[86px] right-[74px] sm:right-[98px] w-10 sm:w-12 z-10 -rotate-[18deg] hidden sm:block"
+      />
+
+      <CutoutPolaroidSticker className="absolute bottom-14 -right-2 sm:-right-4 w-[104px] sm:w-[134px] z-20 rotate-[7deg] hidden sm:block" />
 
       <TimeCapsuleJar
         notes={notes}
@@ -81,6 +73,7 @@ export function LandingJarShowcase() {
         droppingNoteCategory={dropping}
         size="lg"
         showCountTag
+        interactive3D
         label="2027"
       />
 
@@ -89,7 +82,7 @@ export function LandingJarShowcase() {
           type="button"
           onClick={handleDropSample}
           disabled={Boolean(dropping)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-xs font-bold uppercase tracking-[0.08em] bg-parchment-light text-forest border border-forest/25 rounded-[3px] hover:border-forest hover:-translate-y-0.5 transition-all disabled:opacity-60 cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] text-xs font-bold uppercase tracking-[0.08em] bg-parchment-light text-forest border border-forest/30 rounded-[3px] shadow-[0_4px_12px_rgba(42,49,38,0.08)] hover:border-forest hover:-translate-y-0.5 transition-all disabled:opacity-60 cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           Drop a sample note
@@ -108,8 +101,8 @@ export function LandingJarShowcase() {
       </div>
 
       {lastCategory && (
-        <p className="mt-2 font-hand text-lg text-sage" role="status">
-          Folded a “{lastCategory}” note into the jar!
+        <p className="mt-2 font-hand text-xl text-sage" role="status">
+          Folded a “{lastCategory}” note into the 3D jar!
         </p>
       )}
     </div>

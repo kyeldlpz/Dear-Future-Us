@@ -57,11 +57,12 @@ body {
   color: var(--ink);
   min-height: 100svh;
   overflow-x: clip;
+  /* Tactile folded/crumpled parchment paper canvas inspired by printed posters */
   background-image:
-    radial-gradient(rgba(56, 70, 51, 0.035) 1px, transparent 1px),
-    radial-gradient(rgba(198, 166, 107, 0.04) 1px, transparent 1px);
-  background-size: 24px 24px, 37px 37px;
-  background-position: 0 0, 11px 13px;
+    linear-gradient(125deg, rgba(255,255,255,0.45) 0%, transparent 28%, rgba(56,70,51,0.03) 48%, transparent 51%, rgba(255,255,255,0.28) 76%, rgba(56,70,51,0.025) 100%),
+    linear-gradient(180deg, transparent 0%, rgba(56,70,51,0.02) 49.5%, rgba(255,255,255,0.38) 50.2%, transparent 54%),
+    radial-gradient(rgba(56, 70, 51, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 26px 26px;
 }
 
 /* Tactile stationery ruled paper */
