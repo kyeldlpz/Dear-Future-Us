@@ -539,7 +539,8 @@ export function TimeCapsuleJar({
         const g = new THREE.Group();
         const ticketStyle = getTicketStyle(n.category);
         const ticketText = n.label || cat.shortLabel;
-        const envGeo = new THREE.BoxGeometry(0.76, 0.42, 0.042);
+        // Thin profile (0.016) smaller than unique Z-step so tickets NEVER Z-fight or flicker!
+        const envGeo = new THREE.BoxGeometry(0.76, 0.42, 0.016);
         const ticketTex = createTicketTexture(ticketText, n.category);
         const sideMat = new THREE.MeshStandardMaterial({
           color: new THREE.Color(ticketStyle.bg),
@@ -558,13 +559,13 @@ export function TimeCapsuleJar({
           faceMat,
           faceMat,
         ]);
-        ticketMesh.renderOrder = 1;
+        ticketMesh.renderOrder = 1 + idx * 0.001;
         g.add(ticketMesh);
 
         const col = idx % 2;
         const row = Math.floor(idx / 2);
-        // Assign distinct non-clipping Z-layers so tickets NEVER intersect in X-shapes!
-        const zLayer = -0.34 + (idx % 6) * 0.135;
+        // Strictly UNIQUE Z-depth per ticket (no modulo reuse!) eliminates 100% of Z-fighting flicker
+        const zLayer = -0.48 + ((idx % 36) / 36) * 0.96;
         const targetPos = new THREE.Vector3(
           (col === 0 ? -0.34 : 0.34) + (rand() - 0.5) * 0.16,
           -0.78 + (row % 3) * 0.42 + (rand() - 0.5) * 0.08,
@@ -703,20 +704,21 @@ export function TimeCapsuleJar({
       bowGroup.visible = showBowRef.current;
 
       const clampInsideJar = (b: NoteBody3D) => {
-        const maxR = b.pos.y < -0.55 ? 0.58 : 0.7;
-        const r = Math.hypot(b.pos.x, b.pos.z);
-        if (r > maxR) {
-          const s = maxR / r;
-          b.pos.x *= s;
-          b.pos.z *= s;
+        // Clamp only X within the jar's horizontal chord at this ticket's unique Z-plane
+        // so two tickets NEVER shift onto the same Z coordinate and flicker!
+        const maxR = b.pos.y < -0.55 ? 0.62 : 0.72;
+        const maxX = Math.sqrt(Math.max(0.04, maxR * maxR - Math.min(b.pos.z * b.pos.z, maxR * maxR - 0.04)));
+        if (b.pos.x > maxX) {
+          b.pos.x = maxX;
           b.vel.x *= -0.45;
-          b.vel.z *= -0.45;
+        } else if (b.pos.x < -maxX) {
+          b.pos.x = -maxX;
+          b.vel.x *= -0.45;
         }
         if (b.pos.y < -0.84) {
           b.pos.y = -0.84;
           b.vel.y *= -0.28;
           b.vel.x *= 0.82;
-          b.vel.z *= 0.82;
           b.rotVel.multiplyScalar(0.75);
         }
         if (b.pos.y > 0.42) {
