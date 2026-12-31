@@ -141,6 +141,14 @@ select:focus-visible {
   }
 }
 
+/* Keep native iOS/Android datetime pickers strictly inside their container card */
+input[type="datetime-local"] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
 /* Safe area bottom padding for iOS notch / home indicator */
 .pb-safe {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));

@@ -493,33 +493,41 @@ export default function CreateCapsulePage() {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div className="space-y-1 min-w-0">
-                    <label className="text-[11px] font-bold text-ink-muted uppercase tracking-[0.06em]">
+                <div className="space-y-2 pt-1">
+                  <div className="w-full p-3.5 rounded-[16px] border border-forest/12 bg-parchment/40 space-y-1.5 overflow-hidden">
+                    <label
+                      htmlFor="closes-at-input"
+                      className="block text-[11px] font-bold text-ink-muted uppercase tracking-[0.06em]"
+                    >
                       Close notes
                     </label>
                     <input
+                      id="closes-at-input"
                       type="datetime-local"
                       value={closesAt}
                       onChange={(e) => {
                         setRevealPreset("custom");
                         setClosesAt(e.target.value);
                       }}
-                      className="w-full max-w-full min-w-0 min-h-[44px] px-3 rounded-[12px] border border-forest/15 text-xs text-forest outline-none focus:border-forest"
+                      className="block w-full max-w-full min-w-0 box-border min-h-[44px] px-3 py-2 rounded-[12px] border border-forest/15 bg-white text-xs sm:text-sm text-forest text-left appearance-none"
                     />
                   </div>
-                  <div className="space-y-1 min-w-0">
-                    <label className="text-[11px] font-bold text-ink-muted uppercase tracking-[0.06em]">
+                  <div className="w-full p-3.5 rounded-[16px] border border-forest/12 bg-parchment/40 space-y-1.5 overflow-hidden">
+                    <label
+                      htmlFor="reveals-at-input"
+                      className="block text-[11px] font-bold text-ink-muted uppercase tracking-[0.06em]"
+                    >
                       Reveal date &amp; time
                     </label>
                     <input
+                      id="reveals-at-input"
                       type="datetime-local"
                       value={revealsAt}
                       onChange={(e) => {
                         setRevealPreset("custom");
                         setRevealsAt(e.target.value);
                       }}
-                      className="w-full max-w-full min-w-0 min-h-[44px] px-3 rounded-[12px] border border-forest/15 text-xs text-forest outline-none focus:border-forest"
+                      className="block w-full max-w-full min-w-0 box-border min-h-[44px] px-3 py-2 rounded-[12px] border border-forest/15 bg-white text-xs sm:text-sm text-forest text-left appearance-none"
                     />
                   </div>
                 </div>
