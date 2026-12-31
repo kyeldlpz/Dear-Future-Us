@@ -293,9 +293,9 @@ export default function CreateCapsulePage() {
           </div>
         </section>
 
-        {/* RIGHT: Clean Crisp White Card (zero color clash!) */}
+        {/* RIGHT: Consistent-Height Crisp White Card (zero jumping between Who / When / Look!) */}
         <aside className="lg:col-span-5 w-full">
-          <div className="bg-white rounded-[28px] p-6 sm:p-8 shadow-[0_20px_50px_rgba(31,42,68,0.16)] border border-[#1F2A44]/15 space-y-6">
+          <div className="bg-white rounded-[28px] p-6 sm:p-8 shadow-[0_20px_50px_rgba(31,42,68,0.16)] border border-[#1F2A44]/15 flex flex-col lg:h-[660px] gap-5">
             {/* Stepper Pills */}
             <div className="flex items-center gap-2 flex-wrap">
               <button
@@ -348,7 +348,8 @@ export default function CreateCapsulePage() {
 
             {/* STEP 1: WHO */}
             {step === "who" && (
-              <div className="space-y-5">
+              <div className="flex flex-col flex-1 min-h-0 justify-between gap-5">
+                <div className="space-y-5 overflow-y-auto pr-1">
                 <div className="space-y-1">
                   <h1 className="font-display text-2xl sm:text-3xl font-semibold text-forest tracking-tight">
                     Who is this jar for?
@@ -394,11 +395,12 @@ export default function CreateCapsulePage() {
                     className="w-full min-h-[48px] px-4 rounded-[14px] border border-forest/15 bg-white text-sm text-forest focus:border-forest outline-none"
                   />
                 </div>
+                </div>
 
                 <button
                   type="button"
                   onClick={() => setStep("when")}
-                  className="w-full inline-flex items-center justify-center gap-2 min-h-[52px] bg-forest-deep text-white font-semibold text-sm rounded-full hover:bg-forest transition-colors cursor-pointer"
+                  className="w-full shrink-0 inline-flex items-center justify-center gap-2 min-h-[52px] bg-forest-deep text-white font-semibold text-sm rounded-full hover:bg-forest transition-colors cursor-pointer"
                 >
                   Next: When it opens
                   <ArrowRight className="w-4 h-4" />
@@ -408,7 +410,8 @@ export default function CreateCapsulePage() {
 
             {/* STEP 2: WHEN */}
             {step === "when" && (
-              <div className="space-y-5">
+              <div className="flex flex-col flex-1 min-h-0 justify-between gap-5">
+                <div className="space-y-4 overflow-y-auto pr-1">
                 <div className="space-y-1">
                   <h1 className="font-display text-2xl sm:text-3xl font-semibold text-forest tracking-tight">
                     When should it open?
@@ -488,11 +491,12 @@ export default function CreateCapsulePage() {
                     />
                   </div>
                 </div>
+                </div>
 
                 <button
                   type="button"
                   onClick={() => setStep("look")}
-                  className="w-full inline-flex items-center justify-center gap-2 min-h-[52px] bg-forest-deep text-white font-semibold text-sm rounded-full hover:bg-forest transition-colors cursor-pointer"
+                  className="w-full shrink-0 inline-flex items-center justify-center gap-2 min-h-[52px] bg-forest-deep text-white font-semibold text-sm rounded-full hover:bg-forest transition-colors cursor-pointer"
                 >
                   Next: Make it theirs
                   <ArrowRight className="w-4 h-4" />
@@ -502,7 +506,8 @@ export default function CreateCapsulePage() {
 
             {/* STEP 3: LOOK */}
             {step === "look" && (
-              <div className="space-y-5">
+              <div className="flex flex-col flex-1 min-h-0 justify-between gap-4">
+                <div className="space-y-4 overflow-y-auto pr-1">
                 <div className="space-y-1">
                   <h1 className="font-display text-2xl sm:text-3xl font-semibold text-forest tracking-tight">
                     Make it theirs
@@ -607,12 +612,13 @@ export default function CreateCapsulePage() {
                     {serverError}
                   </p>
                 )}
+                </div>
 
                 <button
                   type="button"
                   onClick={handleCreate}
                   disabled={isSubmitting}
-                  className="w-full inline-flex items-center justify-center gap-2 min-h-[54px] bg-forest-deep text-white font-semibold text-sm rounded-full hover:bg-forest transition-all shadow-md cursor-pointer disabled:opacity-60"
+                  className="w-full shrink-0 inline-flex items-center justify-center gap-2 min-h-[54px] bg-forest-deep text-white font-semibold text-sm rounded-full hover:bg-forest transition-all shadow-md cursor-pointer disabled:opacity-60"
                 >
                   <Sparkles className="w-4 h-4 text-gold" />
                   {isSubmitting ? "Creating your jar…" : "Create Jar & Get Invite Link"}
