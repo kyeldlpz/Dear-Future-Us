@@ -54,9 +54,11 @@ export default function HomePage() {
   const [heroTheme, setHeroTheme] = useState("heirloom-apothecary");
   const [notes, setNotes] = useState<JarNoteItem[]>(INITIAL_DEMO_NOTES);
   const [justAdded, setJustAdded] = useState<string | null>(null);
+  const [activePulse, setActivePulse] = useState<{ id: ContributionCategoryId; key: number } | null>(null);
   const jarStageRef = useRef<HTMLDivElement>(null);
   const toastTimerRef = useRef<number | null>(null);
   const dropTimerRef = useRef<number | null>(null);
+  const pulseTimerRef = useRef<number | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const palette = getJarPalette(heroTheme);
 
@@ -65,6 +67,10 @@ export default function HomePage() {
     label: string,
     scrollToJar = false
   ) => {
+    setActivePulse({ id: category, key: Date.now() });
+    if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
+    pulseTimerRef.current = window.setTimeout(() => setActivePulse(null), 650);
+
     const appendNote = () => {
       setNotes((prev) => [
         ...prev,
@@ -251,21 +257,56 @@ export default function HomePage() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-2 gap-2 flex-1">
-              {STICKER_PACK.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleDropSticker(item.id, item.label, true)}
-                  className="group bg-[#FFFDF8] border-2 border-[#1F2A44] rounded-[14px] px-2 py-2.5 flex flex-col items-center justify-center gap-1 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#1F2A44] active:translate-y-0 transition-all cursor-pointer"
-                >
-                  <div className="w-10 h-10 xl:w-11 xl:h-11 group-hover:scale-110 group-hover:rotate-3 transition-transform">
-                    <StickerArt id={item.id} />
-                  </div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-[0.04em] text-[#1F2A44] leading-none">
-                    {item.label}
-                  </span>
-                </button>
-              ))}
+              {STICKER_PACK.map((item) => {
+                const isPulsing = activePulse?.id === item.id;
+                return (
+                  <motion.button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleDropSticker(item.id, item.label, true)}
+                    whileHover={prefersReducedMotion ? undefined : { y: -3, rotate: 1.5 }}
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.9, rotate: -3 }}
+                    animate={
+                      isPulsing && !prefersReducedMotion
+                        ? { scale: [1, 1.08, 0.97, 1], backgroundColor: ["#FFFDF8", "#CFE8E2", "#FFFDF8"] }
+                        : { scale: 1, backgroundColor: "#FFFDF8" }
+                    }
+                    transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+                    className="group relative border-2 border-[#1F2A44] rounded-[14px] px-2 py-2.5 flex flex-col items-center justify-center gap-1 hover:shadow-[3px_3px_0_#1F2A44] active:shadow-none transition-shadow cursor-pointer overflow-visible"
+                  >
+                    <AnimatePresence>
+                      {isPulsing && (
+                        <motion.span
+                          key={activePulse.key}
+                          initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 4, scale: 0.6 }}
+                          animate={prefersReducedMotion ? { opacity: 1 } : { opacity: [0, 1, 1, 0], y: -26, scale: [0.6, 1.15, 1] }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.58, ease: "easeOut" }}
+                          className="pointer-events-none absolute -top-2 right-1.5 z-20 px-1.5 py-0.5 rounded-full bg-[#C8322B] text-[#F7EBD8] border border-[#1F2A44] text-[10px] font-extrabold leading-none shadow-sm"
+                        >
+                          +1
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+
+                    <motion.div
+                      key={isPulsing ? `icon-${activePulse.key}` : `icon-${item.id}`}
+                      animate={
+                        isPulsing && !prefersReducedMotion
+                          ? { scale: [1, 1.32, 0.94, 1], y: [0, -8, 0], rotate: [0, -10, 8, 0] }
+                          : { scale: 1, y: 0, rotate: 0 }
+                      }
+                      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                      className="w-10 h-10 xl:w-11 xl:h-11 group-hover:scale-110 group-hover:rotate-3 transition-transform"
+                    >
+                      <StickerArt id={item.id} />
+                    </motion.div>
+                    <span className="text-[10px] font-extrabold uppercase tracking-[0.04em] text-[#1F2A44] leading-none">
+                      {item.label}
+                    </span>
+                  </motion.button>
+                );
+              })}
             </div>
           </aside>
         </div>
