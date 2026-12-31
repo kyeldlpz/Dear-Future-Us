@@ -74,12 +74,36 @@ const REVEAL_PRESETS = [
 ];
 
 const PREVIEW_NOTES = [
-  { id: "p1", category: "resolutions", placement_seed: 1201 },
-  { id: "p2", category: "delulu", placement_seed: 2202 },
-  { id: "p3", category: "future_self", placement_seed: 3203 },
-  { id: "p4", category: "barkada_message", placement_seed: 4204 },
-  { id: "p5", category: "predictions", placement_seed: 5205 },
-];
+  "resolutions",
+  "future_self",
+  "career",
+  "financial",
+  "delulu",
+  "predictions",
+  "barkada_message",
+  "personal_growth",
+  "photos_memories",
+  "custom",
+].flatMap((category, catIdx) => {
+  const labelMap: Record<string, string> = {
+    resolutions: "Resolutions",
+    future_self: "Future Self",
+    career: "Career Claim",
+    financial: "Money Goal",
+    delulu: "Delulu Dream",
+    predictions: "2027 Bet",
+    barkada_message: "For Barkada",
+    personal_growth: "Growth",
+    photos_memories: "Polaroid",
+    custom: "Freeform",
+  };
+  return [0, 1, 2].map((copy) => ({
+    id: `p-${catIdx}-${copy}`,
+    category,
+    placement_seed: (copy * 10 + catIdx + 1) * 19381,
+    label: labelMap[category] ?? "2027 Note",
+  }));
+});
 
 export default function CreateCapsulePage() {
   const router = useRouter();
@@ -284,6 +308,7 @@ export default function CreateCapsulePage() {
               showBow={showBow}
               size="lg"
               interactive3D
+              introSequence
               showCountTag
               label={revealsAt.slice(0, 4) || "2027"}
               tagTitle={title || "Our 2027 Jar"}
