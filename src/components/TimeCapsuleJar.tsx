@@ -188,6 +188,7 @@ interface NoteBody3D {
   rotVel: THREE.Vector3;
   entryDelay: number;
   entered: boolean;
+  settled: boolean;
 }
 
 const MAX_3D_NOTES = 36;
@@ -539,6 +540,7 @@ export function TimeCapsuleJar({
           ),
           entryDelay: isInitialIntro ? 0.55 + idx * 0.16 : 0,
           entered: !isInitialIntro,
+          settled: !isInitialIntro && existingIds.size === 0,
         });
       });
     };
@@ -652,6 +654,29 @@ export function TimeCapsuleJar({
       lidGroup.rotation.z = lidOpenRef.current ? -lidLift * 0.35 : -lidLift * 0.06;
       bowGroup.visible = showBowRef.current;
 
+      const clampInsideJar = (b: NoteBody3D) => {
+        const maxR = b.pos.y < -0.55 ? 0.58 : 0.7;
+        const r = Math.hypot(b.pos.x, b.pos.z);
+        if (r > maxR) {
+          const s = maxR / r;
+          b.pos.x *= s;
+          b.pos.z *= s;
+          b.vel.x *= -0.45;
+          b.vel.z *= -0.45;
+        }
+        if (b.pos.y < -0.84) {
+          b.pos.y = -0.84;
+          b.vel.y *= -0.28;
+          b.vel.x *= 0.82;
+          b.vel.z *= 0.82;
+          b.rotVel.multiplyScalar(0.75);
+        }
+        if (b.pos.y > 0.42) {
+          b.pos.y = 0.42;
+          b.vel.y *= -0.35;
+        }
+      };
+
       const bodies = sceneRefs.current.bodies;
       for (const b of bodies) {
         if (!b.entered) {
@@ -663,27 +688,19 @@ export function TimeCapsuleJar({
 
         b.vel.y -= 0.0046;
         b.vel.multiplyScalar(0.95);
+        // Cap max shake speed so wild dragging never tunnels tickets through walls
+        if (b.vel.lengthSq() > 0.14 * 0.14) {
+          b.vel.setLength(0.14);
+        }
         b.rotVel.multiplyScalar(0.94);
         b.pos.add(b.vel);
 
-        // Allow tickets to glide cleanly in through the open neck before enforcing top clamp
-        if (b.pos.y <= 0.48) {
-          const maxR = b.pos.y < -0.55 ? 0.62 : 0.74;
-          const r = Math.hypot(b.pos.x, b.pos.z);
-          if (r > maxR) {
-            const s = maxR / r;
-            b.pos.x *= s;
-            b.pos.z *= s;
-            b.vel.x *= -0.48;
-            b.vel.z *= -0.48;
-          }
-          if (b.pos.y < -0.84) {
-            b.pos.y = -0.84;
-            b.vel.y *= -0.28;
-            b.vel.x *= 0.82;
-            b.vel.z *= 0.82;
-            b.rotVel.multiplyScalar(0.75);
-          }
+        if (!b.settled && b.pos.y <= 0.42) {
+          b.settled = true;
+        }
+
+        if (b.settled) {
+          clampInsideJar(b);
         }
 
         b.mesh.position.copy(b.pos);
@@ -692,15 +709,15 @@ export function TimeCapsuleJar({
         b.mesh.rotation.z += b.rotVel.z;
       }
 
-      // Pairwise 3D separation only among entered tickets
+      // Pairwise 3D separation only among settled tickets, then re-clamp inside glass
       const minDist = 0.56;
       const diff = new THREE.Vector3();
       for (let i = 0; i < bodies.length; i++) {
         const a = bodies[i]!;
-        if (!a.entered || a.pos.y > 0.65) continue;
+        if (!a.settled) continue;
         for (let j = i + 1; j < bodies.length; j++) {
           const b = bodies[j]!;
-          if (!b.entered || b.pos.y > 0.65) continue;
+          if (!b.settled) continue;
           diff.subVectors(b.pos, a.pos);
           const d = diff.length();
           if (d > 0.0001 && d < minDist) {
@@ -708,6 +725,8 @@ export function TimeCapsuleJar({
             diff.multiplyScalar(push / d);
             a.pos.sub(diff);
             b.pos.add(diff);
+            clampInsideJar(a);
+            clampInsideJar(b);
             a.mesh.position.copy(a.pos);
             b.mesh.position.copy(b.pos);
           }
