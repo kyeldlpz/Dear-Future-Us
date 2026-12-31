@@ -346,6 +346,27 @@ export function TimeCapsuleJar({
     glassMesh.renderOrder = 4;
     jarPivot.add(glassMesh);
 
+    // 3D inverted-hull comic/vinyl sticker outlines (rotates seamlessly in 360°!)
+    const inkOutlineMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color("#1F2A44"),
+      side: THREE.BackSide,
+      depthWrite: false,
+    });
+    const inkOutline = new THREE.Mesh(bodyGeo, inkOutlineMat);
+    inkOutline.scale.set(1.032, 1.018, 1.032);
+    inkOutline.renderOrder = 0;
+    jarPivot.add(inkOutline);
+
+    const whiteHaloMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color("#FFFFFF"),
+      side: THREE.BackSide,
+      depthWrite: false,
+    });
+    const whiteHalo = new THREE.Mesh(bodyGeo, whiteHaloMat);
+    whiteHalo.scale.set(1.078, 1.055, 1.078);
+    whiteHalo.renderOrder = -1;
+    jarPivot.add(whiteHalo);
+
     // Subtle thick inner glass neck collar
     const neckMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(palette.glassEnd),
@@ -378,6 +399,21 @@ export function TimeCapsuleJar({
       lidMat
     );
     lidGroup.add(capMesh);
+
+    // Matching vinyl sticker outline around the 3D lid
+    const capInk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.96, 0.96, 0.4, 48),
+      inkOutlineMat
+    );
+    capInk.renderOrder = 0;
+    lidGroup.add(capInk);
+
+    const capHalo = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.02, 1.02, 0.48, 48),
+      whiteHaloMat
+    );
+    capHalo.renderOrder = -1;
+    lidGroup.add(capHalo);
 
     const capRim = new THREE.Mesh(
       new THREE.TorusGeometry(0.92, 0.032, 16, 64),

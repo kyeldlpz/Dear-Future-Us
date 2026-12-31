@@ -56,16 +56,24 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
       </div>
 
       {!minimal && (
-        <div className="bg-[#F2D35B] text-[#1F2A44] border-b-2 border-[#1F2A44] overflow-hidden whitespace-nowrap py-1.5">
-          <div className="inline-flex items-center gap-8 text-[11px] font-extrabold uppercase tracking-[0.1em] animate-marquee">
-            <span>✦ Sealed Until Your Chosen Date</span>
-            <span>✦ Real 3D Glass Capsule</span>
-            <span>✦ Private Invite-Only Barkada Link</span>
-            <span>✦ No Peeking Allowed</span>
-            <span>✦ Sealed Until Your Chosen Date</span>
-            <span>✦ Real 3D Glass Capsule</span>
-            <span>✦ Private Invite-Only Barkada Link</span>
-            <span>✦ No Peeking Allowed</span>
+        <div className="bg-[#F2D35B] text-[#1F2A44] border-b-2 border-[#1F2A44] overflow-hidden whitespace-nowrap py-1.5 w-full">
+          <div className="flex w-max animate-marquee">
+            {[0, 1].map((dup) => (
+              <div
+                key={dup}
+                aria-hidden={dup === 1}
+                className="flex shrink-0 items-center gap-8 pr-8 text-[11px] font-extrabold uppercase tracking-[0.1em]"
+              >
+                <span>✦ Sealed Until Your Chosen Date</span>
+                <span>✦ Real 3D Glass Capsule</span>
+                <span>✦ Private Invite-Only Barkada Link</span>
+                <span>✦ No Peeking Allowed</span>
+                <span>✦ Sealed Until Your Chosen Date</span>
+                <span>✦ Real 3D Glass Capsule</span>
+                <span>✦ Private Invite-Only Barkada Link</span>
+                <span>✦ No Peeking Allowed</span>
+              </div>
+            ))}
           </div>
         </div>
       )}
