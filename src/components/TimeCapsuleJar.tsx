@@ -843,17 +843,17 @@ export function TimeCapsuleJar({
         )}
 
         {tagTitle && (
-          <div className="absolute bottom-5 -right-1 sm:-right-4 z-10 rotate-[3deg] bg-[#F7EBD8] border-2 border-[#1F2A44] rounded-[16px] px-3.5 py-2.5 shadow-[4px_4px_0_#1F2A44] max-w-[190px] pointer-events-none">
-            <p className="text-xs font-extrabold uppercase tracking-tight text-[#1F2A44] truncate">
+          <div className="absolute bottom-5 -right-1 sm:-right-6 z-10 rotate-[3deg] bg-[#F7EBD8] border-2 border-[#1F2A44] rounded-[16px] px-3.5 py-2.5 shadow-[4px_4px_0_#1F2A44] min-w-[180px] max-w-[245px] pointer-events-none">
+            <p className="text-xs font-extrabold uppercase tracking-tight text-[#1F2A44] leading-snug break-words">
               {tagTitle}
             </p>
             {tagSubtitle && (
-              <p className="text-[11px] font-medium text-[#1F2A44]/75 truncate mt-0.5">
+              <p className="text-[11px] font-medium text-[#1F2A44]/75 leading-snug mt-0.5 break-words">
                 {tagSubtitle}
               </p>
             )}
             {tagDate && (
-              <p className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#1F2A44] mt-1 bg-[#F2D35B] px-1.5 py-0.5 rounded-[4px] inline-block tabular-nums-expressive">
+              <p className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#1F2A44] mt-1.5 bg-[#F2D35B] px-1.5 py-0.5 rounded-[4px] inline-block tabular-nums-expressive whitespace-nowrap">
                 Opens {tagDate}
               </p>
             )}

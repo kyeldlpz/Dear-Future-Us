@@ -1,7 +1,208 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useReducedMotion } from "motion/react";
+
+/**
+ * Real 60fps HTML5 Canvas fireworks simulation with ascending rockets,
+ * realistic gravity droop, glittering trailing sparks, and soft sky glow.
+ */
+function RealFireworksCanvas() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let w = (canvas.width = canvas.offsetWidth || window.innerWidth);
+    let h = (canvas.height = canvas.offsetHeight || window.innerHeight);
+
+    const onResize = () => {
+      if (!canvas) return;
+      w = canvas.width = canvas.offsetWidth || window.innerWidth;
+      h = canvas.height = canvas.offsetHeight || window.innerHeight;
+    };
+    window.addEventListener("resize", onResize);
+
+    const palette = ["#FFE27D", "#FF7AA8", "#7CF0FF", "#C9A0FF", "#FFFFFF", "#FFB26B"];
+
+    interface Rocket {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      targetY: number;
+      color: string;
+      trail: Array<{ x: number; y: number }>;
+    }
+    interface Spark {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      alpha: number;
+      decay: number;
+      color: string;
+      size: number;
+      prevX: number;
+      prevY: number;
+    }
+
+    const rockets: Rocket[] = [];
+    const sparks: Spark[] = [];
+
+    const launchRocket = () => {
+      // Spread launches nicely across left & center sky (avoiding hidden card corner)
+      const x = w * (0.1 + Math.random() * 0.56);
+      const targetY = h * (0.14 + Math.random() * 0.34);
+      rockets.push({
+        x,
+        y: h + 10,
+        vx: (Math.random() - 0.5) * 1.4,
+        vy: -(8.2 + Math.random() * 3.4),
+        targetY,
+        color: palette[Math.floor(Math.random() * palette.length)]!,
+        trail: [],
+      });
+    };
+
+    const explode = (r: Rocket) => {
+      const count = 62 + Math.floor(Math.random() * 26);
+      const ringColor = r.color;
+      const altColor = Math.random() > 0.4 ? "#FFFFFF" : palette[Math.floor(Math.random() * palette.length)]!;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.12;
+        const speed = 1.6 + Math.pow(Math.random(), 0.7) * 4.8;
+        sparks.push({
+          x: r.x,
+          y: r.y,
+          prevX: r.x,
+          prevY: r.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: 0.009 + Math.random() * 0.011,
+          color: i % 4 === 0 ? altColor : ringColor,
+          size: 1.4 + Math.random() * 1.8,
+        });
+      }
+      // Bright center flash glow
+      const grad = ctx.createRadialGradient(r.x, r.y, 0, r.x, r.y, 70);
+      grad.addColorStop(0, "rgba(255,255,255,0.45)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 70, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    // Immediate opening salvo so sky is gorgeous on frame 1
+    launchRocket();
+    setTimeout(launchRocket, 350);
+
+    let rafId = 0;
+    let lastLaunch = performance.now();
+
+    const loop = (now: number) => {
+      rafId = requestAnimationFrame(loop);
+
+      // Soft translucent clear creates genuine long-exposure spark trails
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.globalCompositeOperation = "lighter";
+
+      if (now - lastLaunch > 950 + Math.random() * 850) {
+        launchRocket();
+        if (Math.random() > 0.65) launchRocket();
+        lastLaunch = now;
+      }
+
+      // Update rockets
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i]!;
+        r.trail.push({ x: r.x, y: r.y });
+        if (r.trail.length > 8) r.trail.shift();
+
+        r.x += r.vx;
+        r.y += r.vy;
+        r.vy *= 0.988;
+
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        r.trail.forEach((pt, idx) => {
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.stroke();
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (r.y <= r.targetY || r.vy > -1.2) {
+          explode(r);
+          rockets.splice(i, 1);
+        }
+      }
+
+      // Update exploding sparks with gravity droop & drag
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i]!;
+        s.prevX = s.x;
+        s.prevY = s.y;
+        s.vx *= 0.968;
+        s.vy *= 0.968;
+        s.vy += 0.068; // realistic gravity droop
+        s.x += s.vx;
+        s.y += s.vy;
+        s.alpha -= s.decay;
+
+        if (s.alpha <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+
+        ctx.globalAlpha = Math.max(0, s.alpha);
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.size;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(s.prevX, s.prevY);
+        ctx.lineTo(s.x, s.y);
+        ctx.stroke();
+
+        // Subtle hot white sparkle tip
+        if (s.alpha > 0.35 && Math.random() > 0.85) {
+          ctx.fillStyle = "#FFFFFF";
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.size * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    };
+
+    rafId = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="absolute inset-0 w-full h-full pointer-events-none"
+    />
+  );
+}
 
 export type OccasionAtmosphereId =
   | "new-year"
@@ -183,83 +384,24 @@ export function OccasionAtmosphere({
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
-      {/* Real glowing multi-ray chrysanthemum fireworks for New Year 2027 */}
+      {/* Real physics canvas fireworks for New Year 2027 */}
       {theme.particleType === "fireworks" && !prefersReducedMotion && (
         <>
-          {[
-            { left: "4%", top: "6%", size: 220, color: "#B784FF", delay: "0s", dur: "3.8s" },
-            { left: "42%", top: "2%", size: 250, color: "#F2D35B", delay: "1.0s", dur: "4.2s" },
-            { left: "26%", top: "38%", size: 175, color: "#FF5FA2", delay: "2.1s", dur: "3.6s" },
-            { left: "5%", top: "54%", size: 200, color: "#67E8F9", delay: "1.5s", dur: "4.0s" },
-            { left: "50%", top: "52%", size: 190, color: "#FF5FA2", delay: "0.4s", dur: "3.9s" },
-          ].map((fw, idx) => (
-            <div
-              key={`fw-${idx}`}
-              className="absolute"
-              style={{ left: fw.left, top: fw.top, width: fw.size, height: fw.size }}
-            >
-              {/* Dotted rising rocket trail */}
-              <div
-                className="w-px border-l-2 border-dotted absolute left-1/2 -translate-x-1/2"
-                style={{
-                  top: "50%",
-                  height: "140px",
-                  borderColor: `${fw.color}66`,
-                }}
-              />
-              <svg
-                viewBox="0 0 200 200"
-                className="w-full h-full animate-firework-burst"
-                style={{
-                  animationDelay: fw.delay,
-                  animationDuration: fw.dur,
-                  filter: `drop-shadow(0 0 8px ${fw.color})`,
-                }}
-              >
-                {Array.from({ length: 24 }).map((_, ray) => {
-                  const a = (ray / 24) * Math.PI * 2;
-                  const inner = 16;
-                  const outer = ray % 2 === 0 ? 86 : 68;
-                  const x1 = 100 + Math.cos(a) * inner;
-                  const y1 = 100 + Math.sin(a) * inner;
-                  const x2 = 100 + Math.cos(a) * outer;
-                  const y2 = 100 + Math.sin(a) * outer;
-                  return (
-                    <g key={ray}>
-                      <line
-                        x1={x1}
-                        y1={y1}
-                        x2={x2}
-                        y2={y2}
-                        stroke={fw.color}
-                        strokeWidth={ray % 2 === 0 ? "2.8" : "2"}
-                        strokeLinecap="round"
-                      />
-                      <circle cx={x2} cy={y2} r={ray % 2 === 0 ? "3.4" : "2.4"} fill="#FFFFFF" />
-                    </g>
-                  );
-                })}
-                <circle cx="100" cy="100" r="14" fill="#18122E" fillOpacity="0.85" />
-              </svg>
-            </div>
-          ))}
-          {/* Twinkling distant stars */}
+          <RealFireworksCanvas />
+          {/* Subtle twinkling distant stars */}
           {items.map((p) => (
-            <svg
+            <span
               key={`st-${p.id}`}
-              viewBox="0 0 24 24"
-              className="absolute animate-pulse"
+              className="absolute block rounded-full bg-white animate-pulse"
               style={{
                 left: p.left,
                 top: p.top,
-                width: `${6 + (p.id % 3) * 5}px`,
-                height: `${6 + (p.id % 3) * 5}px`,
-                fill: p.id % 3 === 0 ? "#F2D35B" : "#FFFFFF",
+                width: `${2 + (p.id % 2) * 1.5}px`,
+                height: `${2 + (p.id % 2) * 1.5}px`,
+                opacity: 0.55,
                 animationDelay: p.delay,
               }}
-            >
-              <path d="M12 0 L14.5 9.5 L24 12 L14.5 14.5 L12 24 L9.5 14.5 L0 12 L9.5 9.5 Z" />
-            </svg>
+            />
           ))}
         </>
       )}
