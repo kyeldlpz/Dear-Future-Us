@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
+  ArrowLeft,
   Plus,
   Share2,
   Lock,
@@ -15,8 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
-import { TimeCapsuleJar, type JarNoteItem } from "@/components/TimeCapsuleJar";
-import { SpecimenTag } from "@/components/StationeryBadges";
+import { TimeCapsuleJar, getJarPalette, type JarNoteItem } from "@/components/TimeCapsuleJar";
 import { getLifecycleLabel, type LifecycleStatus } from "@/lib/lifecycle";
 import { formatInTimezone, getCountdownParts, isSupabaseConfigured } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -179,14 +179,211 @@ export default function SharedCapsulePage() {
   const isAdmin = my_membership.role === "creator" || my_membership.role === "admin";
   const canWrite = status === "accepting";
   const canReveal = status === "ready_to_open" || status === "opened" || status === "archived";
+  const palette = getJarPalette(capsule.jar_theme);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[#F7EBD8] text-[#1F2A44]">
       <SiteHeader />
-      <main className="flex-1 mx-auto max-w-6xl w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Jar column */}
-          <div className="lg:col-span-6 order-1 lg:order-2 flex flex-col items-center">
+      <main className="flex-1 mx-auto max-w-6xl w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] text-[#1F2A44] hover:bg-[#F2D35B] transition-colors shadow-[2px_2px_0_#1F2A44]"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            My Jars
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#CFE8E2] border-2 border-[#1F2A44] ring-[3px] ring-white -rotate-2 text-[11px] font-extrabold uppercase tracking-[0.06em] shadow-sm">
+              {capsule.year} · {getLifecycleLabel(status)}
+            </span>
+            <span className="hidden sm:inline-flex items-center px-3 py-1 rounded-full bg-[#F2D35B] border-2 border-[#1F2A44] ring-[3px] ring-white rotate-2 text-[11px] font-extrabold uppercase tracking-[0.06em] tabular-nums-expressive shadow-sm">
+              {contribution_count} {contribution_count === 1 ? "Note" : "Notes"}
+            </span>
+            <span className="hidden sm:inline-flex items-center px-3 py-1 rounded-full bg-[#F08C83] border-2 border-[#1F2A44] ring-[3px] ring-white -rotate-1 text-[11px] font-extrabold uppercase tracking-[0.06em] tabular-nums-expressive shadow-sm">
+              {participant_count} {participant_count === 1 ? "Friend" : "Friends"}
+            </span>
+          </div>
+        </div>
+
+        {/* Framed Sticker-Club Main Canvas */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* LEFT: Bold info + countdown sticker panel */}
+          <div className="lg:col-span-6 order-2 lg:order-1 bg-white border-2 border-[#1F2A44] rounded-[28px] p-6 sm:p-8 shadow-[6px_6px_0_#1F2A44] flex flex-col justify-between gap-6">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2 sm:hidden">
+                <span className="px-3 py-1 rounded-full bg-[#F2D35B] border-2 border-[#1F2A44] text-[11px] font-extrabold uppercase tabular-nums-expressive">
+                  {contribution_count} Notes
+                </span>
+                <span className="px-3 py-1 rounded-full bg-[#F08C83] border-2 border-[#1F2A44] text-[11px] font-extrabold uppercase tabular-nums-expressive">
+                  {participant_count} Friends
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <h1 className="font-display text-[clamp(2rem,4.5vw,3.1rem)] font-bold leading-[1.02] tracking-[-0.03em] text-[#1F2A44]">
+                  {capsule.title}
+                </h1>
+                {capsule.description && (
+                  <p className="text-sm sm:text-base font-medium text-[#1F2A44]/75 leading-relaxed">
+                    {capsule.description}
+                  </p>
+                )}
+              </div>
+
+              {/* Sticker Countdown Block */}
+              <div className="bg-[#F7EBD8] border-2 border-[#1F2A44] rounded-[20px] p-4 sm:p-5 space-y-3">
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#1F2A44]/70">
+                  {canReveal ? "It’s time to unseal!" : "Countdown to reveal"}
+                </p>
+                {canReveal ? (
+                  <p className="font-display text-2xl font-bold text-[#1F2A44]">
+                    The seal is ready to break!
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-4 gap-2 sm:gap-3 tabular-nums-expressive">
+                    {[
+                      { v: countdown.days, l: "Days", bg: "#CFE8E2" },
+                      { v: countdown.hours, l: "Hours", bg: "#F2D35B" },
+                      { v: countdown.minutes, l: "Min", bg: "#F08C83" },
+                      { v: countdown.seconds, l: "Sec", bg: "#85CED1" },
+                    ].map((part) => (
+                      <div
+                        key={part.l}
+                        style={{ backgroundColor: part.bg }}
+                        className="border-2 border-[#1F2A44] py-2.5 text-center rounded-[14px] shadow-[2px_2px_0_#1F2A44]"
+                      >
+                        <div className="font-display text-2xl sm:text-3xl font-bold text-[#1F2A44] leading-none">
+                          {String(part.v).padStart(2, "0")}
+                        </div>
+                        <div className="text-[9px] uppercase tracking-[0.1em] text-[#1F2A44]/75 font-extrabold mt-1">
+                          {part.l}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="text-[11px] font-semibold text-[#1F2A44]/75 flex flex-wrap justify-between gap-2 pt-1">
+                  <span>
+                    Deadline: {formatInTimezone(capsule.closes_at, capsule.timezone, { month: "short", day: "numeric", year: "numeric" })}
+                  </span>
+                  <span>
+                    Reveal: {formatInTimezone(capsule.reveals_at, capsule.timezone)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Primary CTAs */}
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                {canWrite && (
+                  <Link
+                    href={`/capsules/${capsule.id}/write`}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[52px] bg-[#F2D35B] text-[#1F2A44] border-2 border-[#1F2A44] font-extrabold uppercase tracking-[0.05em] text-xs sm:text-sm rounded-full shadow-[3px_3px_0_#1F2A44] hover:-translate-y-0.5 hover:bg-[#1F2A44] hover:text-[#F2D35B] transition-all"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add a Note
+                  </Link>
+                )}
+
+                {canReveal && (
+                  <Link
+                    href={`/capsules/${capsule.id}/reveal`}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[52px] bg-[#C8322B] text-[#F7EBD8] border-2 border-[#1F2A44] font-extrabold uppercase tracking-[0.05em] text-xs sm:text-sm rounded-full shadow-[3px_3px_0_#1F2A44] hover:-translate-y-0.5 transition-all"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    Open Our Capsule
+                  </Link>
+                )}
+
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={openInviteModal}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[52px] bg-white text-[#1F2A44] border-2 border-[#1F2A44] font-extrabold uppercase tracking-[0.05em] text-xs sm:text-sm rounded-full shadow-[3px_3px_0_#1F2A44] hover:-translate-y-0.5 hover:bg-[#CFE8E2] transition-all cursor-pointer"
+                  >
+                    <Share2 className="w-4 h-4" />
+                    Invite Friends
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-4 pt-4 border-t-2 border-[#1F2A44]/10">
+              {/* Participants */}
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#1F2A44]/70">
+                  <Users className="w-3.5 h-3.5" />
+                  In this capsule ({participant_count})
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {members.map((m) => (
+                    <span
+                      key={m.id}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#FFFDF8] border-2 border-[#1F2A44] rounded-full text-xs font-bold text-[#1F2A44] shadow-[2px_2px_0_#1F2A44]"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-[#2A7F9E]" />
+                      {m.display_name}
+                      {m.is_me && <span className="opacity-55">(you)</span>}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Admin early close */}
+              {isAdmin && canWrite && (
+                <div>
+                  {!closingConfirm ? (
+                    <button
+                      type="button"
+                      onClick={() => setClosingConfirm(true)}
+                      className="text-xs font-bold text-[#C8322B] underline underline-offset-4 hover:opacity-75 cursor-pointer"
+                    >
+                      Close submissions early
+                    </button>
+                  ) : (
+                    <div className="p-4 bg-[#F9D9D6] border-2 border-[#1F2A44] rounded-[16px] space-y-3 text-xs text-[#1F2A44]">
+                      <p className="font-semibold">
+                        Seal submissions now? Friends won’t be able to add more notes, and sealed notes remain locked until{" "}
+                        {formatInTimezone(capsule.reveals_at, capsule.timezone)}.
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={closeEarly}
+                          className="px-4 py-2 bg-[#C8322B] text-white border-2 border-[#1F2A44] font-bold rounded-full cursor-pointer"
+                        >
+                          Yes, Seal Now
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setClosingConfirm(false)}
+                          className="px-4 py-2 bg-white border-2 border-[#1F2A44] font-bold rounded-full cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <p className="text-[11px] font-medium text-[#1F2A44]/65 flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+                Sealed note contents are protected server-side until reveal.
+              </p>
+            </div>
+          </div>
+
+          {/* RIGHT: Framed Colored 3D Sticker Jar Stage */}
+          <div
+            className="lg:col-span-6 order-1 lg:order-2 rounded-[28px] border-2 border-[#1F2A44] shadow-[6px_6px_0_#1F2A44] p-6 sm:p-8 flex flex-col items-center justify-center relative overflow-hidden"
+            style={{
+              background: `radial-gradient(circle at 50% 42%, #FFFDF8 0%, ${
+                palette.stageBg === "#F7EBD8" ? "#85CED1" : palette.stageBg
+              } 92%)`,
+            }}
+          >
             <TimeCapsuleJar
               notes={notes}
               jarTheme={capsule.jar_theme}
@@ -196,188 +393,21 @@ export default function SharedCapsulePage() {
               label={String(capsule.year)}
             />
           </div>
-
-          {/* Info column */}
-          <div className="lg:col-span-6 order-2 lg:order-1 space-y-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <SpecimenTag
-                label={String(capsule.year)}
-                value={getLifecycleLabel(status)}
-                accent={canReveal ? "gold" : "sage"}
-              />
-              <SpecimenTag
-                label="Notes"
-                value={String(contribution_count)}
-                accent="sand"
-              />
-              <SpecimenTag
-                label="Friends"
-                value={String(participant_count)}
-                accent="rose"
-              />
-            </div>
-
-            <div className="space-y-3">
-              <h1 className="font-display text-[clamp(2.2rem,5vw,3.4rem)] font-semibold leading-[1.06] text-forest">
-                {capsule.title}
-              </h1>
-              {capsule.description && (
-                <p className="text-base text-ink-muted leading-relaxed">
-                  {capsule.description}
-                </p>
-              )}
-            </div>
-
-            {/* Countdown ticket */}
-            <div className="bg-parchment-light border border-forest/20 p-5 rounded-[3px] space-y-3">
-              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-muted">
-                {canReveal ? "It’s time!" : "Countdown to reveal"}
-              </p>
-              {canReveal ? (
-                <p className="font-display text-2xl font-semibold text-forest">
-                  The seal is ready to be broken.
-                </p>
-              ) : (
-                <div className="grid grid-cols-4 gap-2 sm:gap-4 tabular-nums-expressive">
-                  {[
-                    { v: countdown.days, l: "Days" },
-                    { v: countdown.hours, l: "Hours" },
-                    { v: countdown.minutes, l: "Min" },
-                    { v: countdown.seconds, l: "Sec" },
-                  ].map((part) => (
-                    <div key={part.l} className="bg-parchment border border-forest/15 py-2.5 text-center rounded-[2px]">
-                      <div className="font-display text-2xl sm:text-3xl font-semibold text-forest">
-                        {String(part.v).padStart(2, "0")}
-                      </div>
-                      <div className="text-[10px] uppercase tracking-[0.1em] text-ink-muted font-bold">
-                        {part.l}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div className="text-xs text-ink-muted flex flex-wrap justify-between gap-2 pt-1">
-                <span>
-                  Deadline: {formatInTimezone(capsule.closes_at, capsule.timezone, { month: "short", day: "numeric", year: "numeric" })}
-                </span>
-                <span>
-                  Reveal: {formatInTimezone(capsule.reveals_at, capsule.timezone)}
-                </span>
-              </div>
-            </div>
-
-            {/* Primary CTAs */}
-            <div className="flex flex-col sm:flex-row gap-3">
-              {canWrite && (
-                <Link
-                  href={`/capsules/${capsule.id}/write`}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-4 min-h-[52px] bg-forest text-parchment-light font-semibold text-sm rounded-[3px] hover:bg-forest-deep transition-colors"
-                >
-                  <Plus className="w-4 h-4" />
-                  Add a Note
-                </Link>
-              )}
-
-              {canReveal && (
-                <Link
-                  href={`/capsules/${capsule.id}/reveal`}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-4 min-h-[52px] bg-forest text-parchment-light font-semibold text-sm rounded-[3px] hover:bg-forest-deep transition-colors"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  Open Our Capsule
-                </Link>
-              )}
-
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={openInviteModal}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-4 min-h-[52px] border border-forest/30 bg-parchment-light text-forest font-semibold text-sm rounded-[3px] hover:border-forest transition-colors cursor-pointer"
-                >
-                  <Share2 className="w-4 h-4" />
-                  Invite Friends
-                </button>
-              )}
-            </div>
-
-            {/* Participants */}
-            <div className="pt-4 border-t border-forest/15 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-ink-muted">
-                <Users className="w-3.5 h-3.5" />
-                In this capsule ({participant_count})
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {members.map((m) => (
-                  <span
-                    key={m.id}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-parchment-light border border-forest/15 rounded-full text-xs font-medium text-forest"
-                  >
-                    <span className="w-2 h-2 rounded-full bg-sage" />
-                    {m.display_name}
-                    {m.is_me && <span className="opacity-55">(you)</span>}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Admin early close */}
-            {isAdmin && canWrite && (
-              <div className="pt-4 border-t border-forest/10">
-                {!closingConfirm ? (
-                  <button
-                    type="button"
-                    onClick={() => setClosingConfirm(true)}
-                    className="text-xs font-semibold text-ink-muted underline underline-offset-4 hover:text-rose cursor-pointer"
-                  >
-                    Close submissions early
-                  </button>
-                ) : (
-                  <div className="p-4 bg-rose-soft/70 border border-rose/40 rounded-[3px] space-y-3 text-xs text-[#5B352C]">
-                    <p className="font-semibold">
-                      Seal submissions now? Friends won’t be able to add more notes, and sealed notes remain locked until{" "}
-                      {formatInTimezone(capsule.reveals_at, capsule.timezone)}.
-                    </p>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={closeEarly}
-                        className="px-4 py-2 bg-[#7A352A] text-white font-semibold rounded-[3px] cursor-pointer"
-                      >
-                        Yes, Seal Now
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setClosingConfirm(false)}
-                        className="px-4 py-2 border border-forest/25 rounded-[3px] cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <p className="text-[11px] text-ink-muted flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5" />
-              Sealed note contents are protected server-side and never sent to browsers until reveal.
-            </p>
-          </div>
         </div>
       </main>
 
       {/* Invite Modal */}
       {inviteOpen && (
-        <div className="fixed inset-0 z-50 bg-forest-deep/50 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-parchment-light border border-forest/25 p-6 rounded-[3px] shadow-xl space-y-5">
+        <div className="fixed inset-0 z-50 bg-[#1F2A44]/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#FFFDF8] border-2 border-[#1F2A44] p-6 rounded-[24px] shadow-[6px_6px_0_#1F2A44] space-y-5">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl font-semibold text-forest">
+              <h2 className="font-display text-2xl font-bold text-[#1F2A44]">
                 Invite Friends
               </h2>
               <button
                 type="button"
                 onClick={() => setInviteOpen(false)}
-                className="w-9 h-9 inline-flex items-center justify-center rounded-[3px] text-ink-muted hover:text-forest cursor-pointer"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-full border-2 border-[#1F2A44]/20 text-[#1F2A44] hover:bg-[#F7EBD8] cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -387,19 +417,19 @@ export default function SharedCapsulePage() {
             <button
               type="button"
               onClick={generateInvite}
-              className="w-full min-h-[46px] bg-forest text-parchment-light text-sm font-semibold rounded-[3px] cursor-pointer"
+              className="w-full min-h-[48px] bg-[#F2D35B] text-[#1F2A44] border-2 border-[#1F2A44] text-sm font-extrabold uppercase tracking-[0.05em] rounded-full shadow-[3px_3px_0_#1F2A44] cursor-pointer"
             >
               Generate New Invite Link
             </button>
 
             {newInviteUrl && (
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-sage">Copy this new link now (shown once):</p>
+                <p className="text-xs font-bold text-[#2A7F9E]">Copy this new link now (shown once):</p>
                 <div className="flex gap-2">
                   <input
                     readOnly
                     value={newInviteUrl}
-                    className="flex-1 min-h-[42px] px-3 bg-parchment border border-forest/25 rounded-[3px] text-xs font-mono"
+                    className="flex-1 min-h-[42px] px-3 bg-[#F7EBD8] border-2 border-[#1F2A44]/25 rounded-[12px] text-xs font-mono"
                   />
                   <button
                     type="button"
@@ -408,7 +438,7 @@ export default function SharedCapsulePage() {
                       setCopied(true);
                       setTimeout(() => setCopied(false), 1800);
                     }}
-                    className="px-3 bg-forest text-parchment-light rounded-[3px] cursor-pointer"
+                    className="px-3.5 bg-[#1F2A44] text-[#F2D35B] rounded-[12px] cursor-pointer"
                     aria-label="Copy link"
                   >
                     {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -421,11 +451,11 @@ export default function SharedCapsulePage() {
               {invitations.map((inv) => (
                 <div
                   key={inv.id}
-                  className="flex items-center justify-between p-3 bg-parchment border border-forest/15 rounded-[3px] text-xs"
+                  className="flex items-center justify-between p-3 bg-[#F7EBD8] border-2 border-[#1F2A44]/20 rounded-[14px] text-xs"
                 >
                   <div>
-                    <p className="font-semibold text-forest">{inv.label}</p>
-                    <p className="text-ink-muted">
+                    <p className="font-bold text-[#1F2A44]">{inv.label}</p>
+                    <p className="text-[#1F2A44]/70">
                       ···{inv.token_hint} · {inv.uses_count} joined
                       {inv.revoked_at && " · Revoked"}
                     </p>
@@ -434,7 +464,7 @@ export default function SharedCapsulePage() {
                     <button
                       type="button"
                       onClick={() => revokeInvite(inv.id)}
-                      className="text-rose hover:text-[#7A352A] p-2 cursor-pointer"
+                      className="text-[#C8322B] hover:opacity-75 p-2 cursor-pointer"
                       aria-label="Revoke invitation"
                     >
                       <Trash2 className="w-4 h-4" />
