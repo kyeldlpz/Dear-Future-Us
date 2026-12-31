@@ -24,13 +24,11 @@ function AuthFormInner() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [errorPopup, setErrorPopup] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(
+  const [errorPopup, setErrorPopup] = useState<string | null>(
     searchParams.get("error") ? "Sign-in did not complete. Please try again." : null
   );
 
   const showValidationError = (msg: string) => {
-    setError(msg);
     setErrorPopup(msg);
   };
 
@@ -60,7 +58,6 @@ function AuthFormInner() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
-    setError(null);
     setErrorPopup(null);
 
     const validationMsg = validateAuthFields();
@@ -220,11 +217,6 @@ function AuthFormInner() {
             </div>
           )}
 
-          {error && (
-            <p role="alert" className="text-xs font-semibold text-[#7A1D18] bg-[#FCE7E4] border-2 border-[#C8322B]/60 p-3 rounded-[12px] break-words leading-snug">
-              {error}
-            </p>
-          )}
           {message && (
             <p className="text-xs text-forest bg-sage-soft border border-sage/40 p-3 rounded-[3px] flex gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
