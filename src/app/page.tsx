@@ -14,7 +14,7 @@ import {
 import { StickerArt, STICKER_PACK } from "@/components/IllustratedStickers";
 import type { ContributionCategoryId } from "@/lib/constants";
 
-const INITIAL_DEMO_NOTES: JarNoteItem[] = [
+const NOTE_CATEGORY_LIST = [
   "resolutions",
   "future_self",
   "career",
@@ -25,27 +25,30 @@ const INITIAL_DEMO_NOTES: JarNoteItem[] = [
   "personal_growth",
   "photos_memories",
   "custom",
-]
-  .flatMap((category, catIdx) => {
-    const labelMap: Record<string, string> = {
-      resolutions: "Resolutions",
-      future_self: "Future Self",
-      career: "Career Claim",
-      financial: "Money Goal",
-      delulu: "Delulu Dream",
-      predictions: "2027 Bet",
-      barkada_message: "For Barkada",
-      personal_growth: "Growth",
-      photos_memories: "Polaroid",
-      custom: "Freeform",
-    };
-    return [0, 1, 2].map((copy) => ({
-      id: `d-${catIdx}-${copy}`,
-      category,
-      placement_seed: (copy * 10 + catIdx + 1) * 19381,
-      label: labelMap[category] ?? "2027 Note",
-    }));
-  });
+] as const;
+
+const NOTE_LABEL_MAP: Record<string, string> = {
+  resolutions: "Resolutions",
+  future_self: "Future Self",
+  career: "Career Claim",
+  financial: "Money Goal",
+  delulu: "Delulu Dream",
+  predictions: "2027 Bet",
+  barkada_message: "For Barkada",
+  personal_growth: "Growth",
+  photos_memories: "Polaroid",
+  custom: "Freeform",
+};
+
+// Interleaved rounds so EVERY front-layer Z-plane mixes vibrant distinct colors!
+const INITIAL_DEMO_NOTES: JarNoteItem[] = [0, 1, 2].flatMap((round) =>
+  NOTE_CATEGORY_LIST.map((category, catIdx) => ({
+    id: `d-${round}-${catIdx}`,
+    category,
+    placement_seed: (round * 10 + catIdx + 1) * 19381,
+    label: NOTE_LABEL_MAP[category] ?? "2027 Note",
+  }))
+);
 
 export default function HomePage() {
   const [heroTheme, setHeroTheme] = useState("heirloom-apothecary");

@@ -352,7 +352,7 @@ export function TimeCapsuleJar({
       `,
     });
     const glassMesh = new THREE.Mesh(bodyGeo, fresnelMat);
-    glassMesh.renderOrder = 4;
+    glassMesh.renderOrder = 200;
     jarPivot.add(glassMesh);
 
     // 3D inverted-hull vinyl sticker outlines (white halo → ink border → BRIGHT inner glass wall!)
@@ -539,8 +539,7 @@ export function TimeCapsuleJar({
         const g = new THREE.Group();
         const ticketStyle = getTicketStyle(n.category);
         const ticketText = n.label || cat.shortLabel;
-        // Thin profile (0.016) smaller than unique Z-step so tickets NEVER Z-fight or flicker!
-        const envGeo = new THREE.BoxGeometry(0.76, 0.42, 0.016);
+        const envGeo = new THREE.BoxGeometry(0.76, 0.42, 0.014);
         const ticketTex = createTicketTexture(ticketText, n.category);
         const sideMat = new THREE.MeshStandardMaterial({
           color: new THREE.Color(ticketStyle.bg),
@@ -548,8 +547,12 @@ export function TimeCapsuleJar({
         });
         const faceMat = new THREE.MeshStandardMaterial({
           map: ticketTex,
+          alphaTest: 0.45,
           roughness: 0.52,
           metalness: 0.02,
+          polygonOffset: true,
+          polygonOffsetFactor: -idx,
+          polygonOffsetUnits: -idx,
         });
         const ticketMesh = new THREE.Mesh(envGeo, [
           sideMat,
@@ -559,7 +562,8 @@ export function TimeCapsuleJar({
           faceMat,
           faceMat,
         ]);
-        ticketMesh.renderOrder = 1 + idx * 0.001;
+        // Integer renderOrder guarantees zero fractional-sort flicker across WebGL passes
+        ticketMesh.renderOrder = 10 + idx;
         g.add(ticketMesh);
 
         const col = idx % 2;
@@ -843,7 +847,7 @@ export function TimeCapsuleJar({
         )}
 
         {tagTitle && (
-          <div className="absolute bottom-5 -right-1 sm:-right-6 z-10 rotate-[3deg] bg-[#F7EBD8] border-2 border-[#1F2A44] rounded-[16px] px-3.5 py-2.5 shadow-[4px_4px_0_#1F2A44] min-w-[180px] max-w-[245px] pointer-events-none">
+          <div className="absolute bottom-4 right-1 sm:right-0 z-10 rotate-[2deg] bg-[#F7EBD8] border-2 border-[#1F2A44] rounded-[16px] px-3.5 py-2.5 shadow-[4px_4px_0_#1F2A44] min-w-[175px] max-w-[230px] pointer-events-none">
             <p className="text-xs font-extrabold uppercase tracking-tight text-[#1F2A44] leading-snug break-words">
               {tagTitle}
             </p>

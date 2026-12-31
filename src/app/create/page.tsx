@@ -73,7 +73,7 @@ const REVEAL_PRESETS = [
   },
 ];
 
-const PREVIEW_NOTES = [
+const PREVIEW_CATEGORIES = [
   "resolutions",
   "future_self",
   "career",
@@ -84,26 +84,30 @@ const PREVIEW_NOTES = [
   "personal_growth",
   "photos_memories",
   "custom",
-].flatMap((category, catIdx) => {
-  const labelMap: Record<string, string> = {
-    resolutions: "Resolutions",
-    future_self: "Future Self",
-    career: "Career Claim",
-    financial: "Money Goal",
-    delulu: "Delulu Dream",
-    predictions: "2027 Bet",
-    barkada_message: "For Barkada",
-    personal_growth: "Growth",
-    photos_memories: "Polaroid",
-    custom: "Freeform",
-  };
-  return [0, 1, 2].map((copy) => ({
-    id: `p-${catIdx}-${copy}`,
+] as const;
+
+const PREVIEW_LABELS: Record<string, string> = {
+  resolutions: "Resolutions",
+  future_self: "Future Self",
+  career: "Career Claim",
+  financial: "Money Goal",
+  delulu: "Delulu Dream",
+  predictions: "2027 Bet",
+  barkada_message: "For Barkada",
+  personal_growth: "Growth",
+  photos_memories: "Polaroid",
+  custom: "Freeform",
+};
+
+// Interleaved rounds so vibrant distinct colors show across every depth layer!
+const PREVIEW_NOTES = [0, 1, 2].flatMap((round) =>
+  PREVIEW_CATEGORIES.map((category, catIdx) => ({
+    id: `p-${round}-${catIdx}`,
     category,
-    placement_seed: (copy * 10 + catIdx + 1) * 19381,
-    label: labelMap[category] ?? "2027 Note",
-  }));
-});
+    placement_seed: (round * 10 + catIdx + 1) * 19381,
+    label: PREVIEW_LABELS[category] ?? "2027 Note",
+  }))
+);
 
 export default function CreateCapsulePage() {
   const router = useRouter();
