@@ -2,7 +2,8 @@
 
 import React, { useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Mail, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
+import Link from "next/link";
+import { Mail, ArrowLeft, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/utils";
@@ -62,8 +63,15 @@ function AuthFormInner() {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12 sm:py-20">
-      <div className="bg-parchment-light border border-forest/20 p-6 sm:p-9 rounded-[3px] shadow-sm space-y-6">
+    <div className="mx-auto max-w-md px-4 py-10 sm:py-16 space-y-4">
+      <Link
+        href="/"
+        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] text-[#1F2A44] hover:bg-[#F2D35B] transition-colors"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        Back Home
+      </Link>
+      <div className="bg-parchment-light border-2 border-[#1F2A44] p-6 sm:p-9 rounded-[24px] shadow-[5px_5px_0_#1F2A44] space-y-6">
         <div className="space-y-2 text-center">
           <p className="font-hand text-2xl text-rose">Welcome back</p>
           <h1 className="font-display text-3xl font-semibold text-forest">

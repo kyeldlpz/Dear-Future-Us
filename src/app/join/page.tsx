@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Link2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, Link2 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export default function JoinPage() {
@@ -32,8 +33,15 @@ export default function JoinPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
-      <main className="flex-1 mx-auto max-w-lg w-full px-4 py-14 sm:py-24">
-        <div className="bg-parchment-light border border-forest/20 p-6 sm:p-10 rounded-[3px] shadow-sm space-y-6">
+      <main className="flex-1 mx-auto max-w-lg w-full px-4 py-12 sm:py-20 space-y-4">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] text-[#1F2A44] hover:bg-[#F2D35B] transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back Home
+        </Link>
+        <div className="bg-parchment-light border-2 border-[#1F2A44] p-6 sm:p-10 rounded-[24px] shadow-[5px_5px_0_#1F2A44] space-y-6">
           <div className="space-y-2">
             <p className="font-hand text-2xl text-sage">Got an invite?</p>
             <h1 className="font-display text-3xl sm:text-4xl font-semibold text-forest">
