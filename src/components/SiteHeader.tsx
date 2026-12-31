@@ -56,7 +56,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
       </div>
 
       {!minimal && (
-        <div className="bg-[#F2D35B] text-[#1F2A44] border-b-2 border-[#1F2A44] overflow-hidden whitespace-nowrap motion-reduce:whitespace-normal py-1.5 w-full relative">
+        <div className="marquee-viewport bg-[#F2D35B] text-[#1F2A44] border-b-2 border-[#1F2A44] whitespace-nowrap py-1.5 relative">
           <div className="animate-marquee">
             {[0, 1].map((dup) => (
               <div
@@ -67,13 +67,13 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
                 }`}
               >
                 <span>✦ Sealed Until Your Chosen Date</span>
-                <span>✦ Real 3D Glass Capsule</span>
-                <span>✦ Private Invite-Only Barkada Link</span>
-                <span>✦ No Peeking Allowed</span>
-                <span>✦ Sealed Until Your Chosen Date</span>
-                <span>✦ Real 3D Glass Capsule</span>
-                <span>✦ Private Invite-Only Barkada Link</span>
-                <span>✦ No Peeking Allowed</span>
+                <span className="marquee-extra">✦ Real 3D Glass Capsule</span>
+                <span className="marquee-extra">✦ Private Invite-Only Barkada Link</span>
+                <span className="marquee-extra">✦ No Peeking Allowed</span>
+                <span className="marquee-extra">✦ Sealed Until Your Chosen Date</span>
+                <span className="marquee-extra">✦ Real 3D Glass Capsule</span>
+                <span className="marquee-extra">✦ Private Invite-Only Barkada Link</span>
+                <span className="marquee-extra">✦ No Peeking Allowed</span>
               </div>
             ))}
           </div>
