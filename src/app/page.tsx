@@ -90,7 +90,7 @@ export default function HomePage() {
                 label="2027"
               />
 
-              <p className="mt-2 font-display italic text-base sm:text-lg text-[#1F2A44]/80 text-center">
+              <p className="mt-6 relative z-30 font-display italic text-base sm:text-lg text-[#1F2A44]/85 text-center">
                 A little piece of today, saved for tomorrow.
               </p>
 

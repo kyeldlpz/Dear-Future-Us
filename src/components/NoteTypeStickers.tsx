@@ -7,126 +7,155 @@ import type { ContributionCategoryId } from "@/lib/constants";
 interface StickerDef {
   id: ContributionCategoryId;
   label: string;
-  sub?: string;
+  emoji: string;
   bg: string;
   ink: string;
-  shape: "pill" | "ticket" | "burst" | "stamp" | "folder" | "window" | "oval";
+  scaleClass: string;
+  shape: "pill" | "circle" | "card" | "ticket" | "bubble" | "square";
   rotate: string;
   desktopPos: string;
 }
 
+/**
+ * Varied-scale die-cut vinyl stickers inspired by playful sticker-club layouts:
+ * big chunky statement pieces mixed with medium badges and small accent pills.
+ * Positioned strictly clear of the jar's bottom tagline so nothing overlaps.
+ */
 const HERO_STICKERS: StickerDef[] = [
+  // BIG anchor stickers
   {
     id: "resolutions",
     label: "Resolutions",
+    emoji: "🗓️",
     bg: "#F2D35B",
     ink: "#1F2A44",
-    shape: "ticket",
-    rotate: "-7deg",
-    desktopPos: "lg:top-[6%] lg:left-[2%]",
+    scaleClass: "px-5 py-3 text-sm",
+    shape: "card",
+    rotate: "-8deg",
+    desktopPos: "lg:top-[2%] lg:-left-[6%]",
   },
   {
     id: "future_self",
     label: "Future Self",
+    emoji: "💌",
     bg: "#F08C83",
     ink: "#1F2A44",
-    shape: "oval",
-    rotate: "5deg",
-    desktopPos: "lg:top-[4%] lg:right-[3%]",
-  },
-  {
-    id: "career",
-    label: "Career",
-    sub: "CLAIM IT",
-    bg: "#2A7F9E",
-    ink: "#F7EBD8",
-    shape: "folder",
-    rotate: "-4deg",
-    desktopPos: "lg:top-[28%] lg:-left-[6%]",
-  },
-  {
-    id: "financial",
-    label: "Money",
-    sub: "PRIVATE",
-    bg: "#1F2A44",
-    ink: "#F2D35B",
-    shape: "window",
+    scaleClass: "px-5 py-3 text-sm",
+    shape: "pill",
     rotate: "6deg",
-    desktopPos: "lg:top-[27%] lg:-right-[5%]",
+    desktopPos: "lg:top-[1%] lg:-right-[5%]",
   },
+  // MEDIUM varied shapes
   {
     id: "delulu",
     label: "Delulu",
-    sub: "MANIFEST",
+    emoji: "✨",
     bg: "#C8322B",
     ink: "#F7EBD8",
-    shape: "burst",
-    rotate: "-9deg",
-    desktopPos: "lg:top-[52%] lg:-left-[4%]",
+    scaleClass: "px-4 py-2.5 text-[15px]",
+    shape: "circle",
+    rotate: "-10deg",
+    desktopPos: "lg:top-[26%] lg:-left-[10%]",
   },
   {
-    id: "predictions",
-    label: "Predictions",
-    bg: "#85CED1",
-    ink: "#1F2A44",
-    shape: "stamp",
-    rotate: "7deg",
-    desktopPos: "lg:top-[50%] lg:-right-[6%]",
+    id: "money" as ContributionCategoryId,
+    label: "Money",
+    emoji: "💰",
+    bg: "#1F2A44",
+    ink: "#F2D35B",
+    scaleClass: "px-4 py-2 text-xs",
+    shape: "ticket",
+    rotate: "8deg",
+    desktopPos: "lg:top-[24%] lg:-right-[8%]",
   },
   {
     id: "barkada_message",
     label: "Barkada",
+    emoji: "🫶",
     bg: "#EBA7C0",
     ink: "#1F2A44",
+    scaleClass: "px-5 py-2.5 text-sm",
+    shape: "bubble",
+    rotate: "5deg",
+    desktopPos: "lg:top-[50%] lg:-left-[12%]",
+  },
+  {
+    id: "predictions",
+    label: "Predictions",
+    emoji: "🔮",
+    bg: "#85CED1",
+    ink: "#1F2A44",
+    scaleClass: "px-4 py-2.5 text-xs",
     shape: "pill",
-    rotate: "4deg",
-    desktopPos: "lg:bottom-[17%] lg:left-[0%]",
+    rotate: "-6deg",
+    desktopPos: "lg:top-[48%] lg:-right-[11%]",
+  },
+  // SMALL accent stickers tucked neatly beside base (ABOVE tagline!)
+  {
+    id: "career",
+    label: "Career",
+    emoji: "🚀",
+    bg: "#2A7F9E",
+    ink: "#F7EBD8",
+    scaleClass: "px-3 py-1.5 text-[11px]",
+    shape: "pill",
+    rotate: "-4deg",
+    desktopPos: "lg:top-[71%] lg:-left-[4%]",
   },
   {
     id: "personal_growth",
     label: "Growth",
+    emoji: "🌱",
     bg: "#CFE8E2",
     ink: "#1F2A44",
+    scaleClass: "px-3 py-1.5 text-[11px]",
     shape: "pill",
-    rotate: "-5deg",
-    desktopPos: "lg:bottom-[18%] lg:right-[1%]",
+    rotate: "5deg",
+    desktopPos: "lg:top-[71%] lg:-right-[3%]",
   },
   {
     id: "photos_memories",
     label: "Polaroid",
+    emoji: "📸",
     bg: "#FFFDF8",
     ink: "#1F2A44",
-    shape: "ticket",
-    rotate: "3deg",
-    desktopPos: "lg:bottom-[2%] lg:left-[12%]",
+    scaleClass: "px-3.5 py-2 text-xs",
+    shape: "square",
+    rotate: "-6deg",
+    desktopPos: "lg:top-[15%] lg:left-[8%]",
   },
   {
     id: "custom",
     label: "Freeform",
+    emoji: "✏️",
     bg: "#F7EBD8",
     ink: "#1F2A44",
-    shape: "oval",
-    rotate: "-3deg",
-    desktopPos: "lg:bottom-[2%] lg:right-[12%]",
+    scaleClass: "px-3 py-1.5 text-[11px]",
+    shape: "ticket",
+    rotate: "4deg",
+    desktopPos: "lg:top-[62%] lg:right-[3%]",
   },
 ];
 
+// Ensure ID matches exact schema enum
+const FIXED_STICKERS = HERO_STICKERS.map((s) =>
+  (s.id as string) === "money" ? { ...s, id: "financial" as ContributionCategoryId } : s
+);
+
 function shapeClasses(shape: StickerDef["shape"]) {
   switch (shape) {
-    case "oval":
-      return "rounded-[999px] px-4 py-2";
+    case "circle":
+      return "rounded-[26px]";
+    case "card":
+      return "rounded-[16px]";
     case "ticket":
-      return "rounded-[6px] px-3.5 py-2 border-dashed";
-    case "folder":
-      return "rounded-t-[10px] rounded-b-[6px] px-3.5 py-2";
-    case "window":
-      return "rounded-[8px] px-3.5 py-2";
-    case "burst":
-      return "rounded-[12px] px-3.5 py-2.5";
-    case "stamp":
-      return "rounded-[4px] px-3.5 py-2";
+      return "rounded-[6px] border-dashed";
+    case "bubble":
+      return "rounded-[20px] rounded-bl-[4px]";
+    case "square":
+      return "rounded-[10px]";
     default:
-      return "rounded-full px-4 py-2";
+      return "rounded-full";
   }
 }
 
@@ -140,7 +169,7 @@ export function NoteTypeStickers({
   if (mode === "strip") {
     return (
       <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-        {HERO_STICKERS.map((s) => (
+        {FIXED_STICKERS.map((s) => (
           <button
             key={s.id}
             type="button"
@@ -151,13 +180,13 @@ export function NoteTypeStickers({
               transform: `rotate(${s.rotate})`,
             }}
             className={cn(
-              "inline-flex flex-col items-center justify-center leading-none border-2 border-[#1F2A44] ring-[3px] ring-white shadow-[0_6px_14px_rgba(31,42,68,0.16)] cursor-pointer transition-transform active:scale-95 hover:scale-105 min-h-[38px]",
+              "inline-flex items-center gap-1.5 font-extrabold uppercase tracking-[0.03em] leading-none border-2 border-[#1F2A44] ring-[4px] ring-white shadow-[0_6px_14px_rgba(31,42,68,0.18)] cursor-pointer transition-transform active:scale-95 hover:scale-105 min-h-[38px]",
+              s.scaleClass,
               shapeClasses(s.shape)
             )}
           >
-            <span className="text-[11px] font-extrabold uppercase tracking-[0.04em] whitespace-nowrap">
-              {s.label}
-            </span>
+            <span className="text-base leading-none">{s.emoji}</span>
+            <span className="whitespace-nowrap">{s.label}</span>
           </button>
         ))}
       </div>
@@ -166,7 +195,7 @@ export function NoteTypeStickers({
 
   return (
     <>
-      {HERO_STICKERS.map((s) => (
+      {FIXED_STICKERS.map((s) => (
         <button
           key={s.id}
           type="button"
@@ -178,26 +207,14 @@ export function NoteTypeStickers({
             transform: `rotate(${s.rotate})`,
           }}
           className={cn(
-            "hidden lg:inline-flex absolute z-20 flex-col items-center justify-center leading-none border-2 border-[#1F2A44] ring-[4px] ring-white shadow-[0_10px_20px_rgba(31,42,68,0.18)] cursor-pointer transition-transform duration-200 hover:scale-110 hover:z-30 active:scale-95",
+            "hidden lg:inline-flex absolute z-20 items-center gap-1.5 font-extrabold uppercase tracking-[0.03em] leading-none border-2 border-[#1F2A44] ring-[5px] ring-white shadow-[0_12px_24px_rgba(31,42,68,0.2)] cursor-pointer transition-transform duration-200 hover:scale-110 hover:z-30 active:scale-95",
+            s.scaleClass,
             shapeClasses(s.shape),
             s.desktopPos
           )}
         >
-          {s.shape === "window" && (
-            <span className="flex gap-1 mb-1 self-start" aria-hidden="true">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#C8322B]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-[#F2D35B]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-[#85CED1]" />
-            </span>
-          )}
-          <span className="text-[12px] font-extrabold uppercase tracking-[0.04em] whitespace-nowrap">
-            {s.label}
-          </span>
-          {s.sub && (
-            <span className="text-[8px] font-bold uppercase tracking-[0.12em] opacity-80 mt-0.5">
-              {s.sub}
-            </span>
-          )}
+          <span className="text-[1.15em] leading-none">{s.emoji}</span>
+          <span className="whitespace-nowrap">{s.label}</span>
         </button>
       ))}
     </>
