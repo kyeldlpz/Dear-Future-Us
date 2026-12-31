@@ -259,6 +259,8 @@ export function TimeCapsuleJar({
     noteGroup?: THREE.Group;
     bodies: NoteBody3D[];
     syncNotes?: () => void;
+    dropPulseUntil?: number;
+    elapsed?: number;
   }>({ bodies: [] });
 
   useEffect(() => {
@@ -611,11 +613,18 @@ export function TimeCapsuleJar({
         );
         const isInitialIntro = introSequence && !prefersReducedMotion && existingIds.size === 0;
         const isSealDrop = sealSequence && !prefersReducedMotion;
+        const isLiveAdd = !isSealDrop && existingIds.size > 0;
+        if (isLiveAdd && !prefersReducedMotion) {
+          // Briefly pop the lid open so the user clearly sees their newly dropped ticket enter!
+          sceneRefs.current.dropPulseUntil = (sceneRefs.current.elapsed ?? 0) + 0.9;
+        }
         const pos = isSealDrop
           ? new THREE.Vector3(0, 3.05, 0)
-          : isInitialIntro
-            ? new THREE.Vector3(targetPos.x * 0.5, 3.0, zLayer)
-            : new THREE.Vector3(targetPos.x * 0.5, existingIds.size > 0 ? 1.55 : targetPos.y, zLayer);
+          : isLiveAdd
+            ? new THREE.Vector3(0, 2.55, 0.48)
+            : isInitialIntro
+              ? new THREE.Vector3(targetPos.x * 0.5, 3.0, zLayer)
+              : new THREE.Vector3(targetPos.x * 0.5, targetPos.y, zLayer);
 
         g.position.copy(pos);
         g.visible = !isInitialIntro && !isSealDrop;
@@ -628,11 +637,11 @@ export function TimeCapsuleJar({
           mesh: g,
           pos,
           targetPos: isSealDrop ? new THREE.Vector3(0, -0.35, 0) : targetPos,
-          vel: new THREE.Vector3(0, existingIds.size > 0 ? -0.05 : 0, 0),
+          vel: new THREE.Vector3(0, isLiveAdd ? -0.055 : 0, 0),
           rotVel: new THREE.Vector3(0, 0, isSealDrop ? 0.012 : (rand() - 0.5) * 0.015),
           entryDelay: isSealDrop ? 0.58 + idx * 0.14 : isInitialIntro ? 0.45 + idx * 0.045 : 0,
           entered: !isInitialIntro && !isSealDrop,
-          settled: !isInitialIntro && !isSealDrop && existingIds.size === 0,
+          settled: !isInitialIntro && !isSealDrop && !isLiveAdd,
         });
       });
     };
@@ -741,6 +750,7 @@ export function TimeCapsuleJar({
       if (startTime === null) startTime = now;
       if (lastFrameTime === null) lastFrameTime = now;
       const elapsed = (now - startTime) / 1000;
+      sceneRefs.current.elapsed = elapsed;
       // Frame-rate normalization so 60Hz, 90Hz, and 120Hz ProMotion iPhones run at identical speed
       const dt = Math.min(2.0, Math.max(0.5, (now - lastFrameTime) / 16.667));
       lastFrameTime = now;
@@ -772,11 +782,12 @@ export function TimeCapsuleJar({
       const ticketsDoneTime = 0.45 + Math.min(notesRef.current.length, 36) * 0.045 + 0.65;
       const introLidOpen = playIntro && elapsed < ticketsDoneTime;
       const sealLidOpen = playSeal && elapsed >= 0.1 && elapsed < 1.65;
-      const targetLid = lidOpenRef.current || introLidOpen || sealLidOpen ? 1.48 : 0;
-      lidLift += (targetLid - lidLift) * Math.min(1, (playSeal ? 0.11 : 0.075) * dt);
+      const dropPulseOpen = elapsed < (sceneRefs.current.dropPulseUntil ?? -1);
+      const targetLid = lidOpenRef.current || introLidOpen || sealLidOpen || dropPulseOpen ? 1.48 : 0;
+      lidLift += (targetLid - lidLift) * Math.min(1, (playSeal || dropPulseOpen ? 0.12 : 0.075) * dt);
       lidGroup.position.y = 1.24 + lidLift;
       lidGroup.rotation.z =
-        lidOpenRef.current || sealLidOpen ? -lidLift * 0.28 : -lidLift * 0.06;
+        lidOpenRef.current || sealLidOpen || dropPulseOpen ? -lidLift * 0.28 : -lidLift * 0.06;
       bowGroup.visible = showBowRef.current;
 
       const clampInsideJar = (b: NoteBody3D) => {

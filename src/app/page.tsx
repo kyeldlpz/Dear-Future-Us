@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import {
@@ -54,21 +54,55 @@ export default function HomePage() {
   const [heroTheme, setHeroTheme] = useState("heirloom-apothecary");
   const [notes, setNotes] = useState<JarNoteItem[]>(INITIAL_DEMO_NOTES);
   const [justAdded, setJustAdded] = useState<string | null>(null);
+  const jarStageRef = useRef<HTMLDivElement>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const dropTimerRef = useRef<number | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const palette = getJarPalette(heroTheme);
 
-  const handleDropSticker = (category: ContributionCategoryId, label: string) => {
-    setNotes((prev) => [
-      ...prev,
-      {
-        id: `demo-${Date.now()}-${prev.length}`,
-        category,
-        placement_seed: (prev.length + 1) * 19381 + 77,
-        label,
-      },
-    ]);
-    setJustAdded(label);
-    window.setTimeout(() => setJustAdded(null), 1500);
+  const handleDropSticker = (
+    category: ContributionCategoryId,
+    label: string,
+    scrollToJar = false
+  ) => {
+    const appendNote = () => {
+      setNotes((prev) => [
+        ...prev,
+        {
+          id: `demo-${Date.now()}-${prev.length}`,
+          category,
+          placement_seed: (prev.length + 1) * 19381 + 77,
+          label,
+        },
+      ]);
+      setJustAdded(label);
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = window.setTimeout(() => setJustAdded(null), 2200);
+    };
+
+    const el = jarStageRef.current;
+    const isOffscreen =
+      el != null &&
+      (() => {
+        const rect = el.getBoundingClientRect();
+        return rect.top < 40 || rect.bottom > window.innerHeight - 24;
+      })();
+
+    if (scrollToJar && el && isOffscreen) {
+      el.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "center",
+      });
+      if (dropTimerRef.current) window.clearTimeout(dropTimerRef.current);
+      // Drop right as the scroll lands on the jar so the user watches it enter!
+      dropTimerRef.current = window.setTimeout(
+        appendNote,
+        prefersReducedMotion ? 50 : 380
+      );
+      return;
+    }
+
+    appendNote();
   };
 
   return (
@@ -156,7 +190,22 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="md:col-span-6 flex flex-col items-center">
+              <div ref={jarStageRef} className="md:col-span-6 flex flex-col items-center relative scroll-mt-24">
+                <AnimatePresence>
+                  {justAdded && (
+                    <motion.div
+                      key={justAdded}
+                      initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: -14, scale: 0.85 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.9 }}
+                      transition={{ type: "spring", stiffness: 320, damping: 20 }}
+                      className="absolute -top-2 z-20 pointer-events-none px-3.5 py-1.5 rounded-full bg-[#F2D35B] border-2 border-[#1F2A44] ring-[3px] ring-white shadow-[3px_3px_0_#1F2A44] text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#1F2A44] whitespace-nowrap"
+                    >
+                      Dropped: {justAdded}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
                 <TimeCapsuleJar
                   notes={notes}
                   jarTheme={heroTheme}
@@ -206,7 +255,7 @@ export default function HomePage() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => handleDropSticker(item.id, item.label)}
+                  onClick={() => handleDropSticker(item.id, item.label, true)}
                   className="group bg-[#FFFDF8] border-2 border-[#1F2A44] rounded-[14px] px-2 py-2.5 flex flex-col items-center justify-center gap-1 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#1F2A44] active:translate-y-0 transition-all cursor-pointer"
                 >
                   <div className="w-10 h-10 xl:w-11 xl:h-11 group-hover:scale-110 group-hover:rotate-3 transition-transform">
