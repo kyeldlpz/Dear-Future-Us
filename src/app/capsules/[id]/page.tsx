@@ -18,6 +18,7 @@ import {
 import { SiteHeader } from "@/components/SiteHeader";
 import { TimeCapsuleJar, getJarPalette, type JarNoteItem } from "@/components/TimeCapsuleJar";
 import { getLifecycleLabel, type LifecycleStatus } from "@/lib/lifecycle";
+import { CATEGORY_MAP, type ContributionCategoryId } from "@/lib/constants";
 import { formatInTimezone, getCountdownParts, isSupabaseConfigured } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 
@@ -38,7 +39,13 @@ interface CapsulePayload {
   participant_count: number;
   contribution_count: number;
   my_draft_count?: number;
-  notes: JarNoteItem[];
+  notes: Array<
+    JarNoteItem & {
+      visibility?: string;
+      submitted_at?: string;
+      author_label?: string;
+    }
+  >;
 }
 
 export default function SharedCapsulePage() {
@@ -58,6 +65,11 @@ export default function SharedCapsulePage() {
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [closingConfirm, setClosingConfirm] = useState(false);
   const [closeError, setCloseError] = useState<string | null>(null);
+
+  const [manageNotesOpen, setManageNotesOpen] = useState(false);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [manageError, setManageError] = useState<string | null>(null);
 
   const loadCapsule = useCallback(async () => {
     const res = await fetch(`/api/capsules/${params.id}`);
@@ -162,6 +174,28 @@ export default function SharedCapsulePage() {
     } else {
       const json = await res.json().catch(() => ({}));
       setCloseError(json.error || "Could not close submissions right now.");
+    }
+  };
+
+  const removeSubmission = async (contributionId: string) => {
+    setManageError(null);
+    setRemovingId(contributionId);
+    try {
+      const res = await fetch(
+        `/api/capsules/${params.id}/contributions/${contributionId}`,
+        { method: "DELETE" }
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setManageError(json.error || "Could not remove submission.");
+        return;
+      }
+      setConfirmRemoveId(null);
+      await loadCapsule();
+    } catch {
+      setManageError("Network error while removing submission.");
+    } finally {
+      setRemovingId(null);
     }
   };
 
@@ -357,18 +391,34 @@ export default function SharedCapsulePage() {
                 </div>
               </div>
 
-              {/* Admin early close */}
-              {isAdmin && canWrite && (
-                <div>
-                  {!closingConfirm ? (
+              {/* Admin controls */}
+              {isAdmin && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                     <button
                       type="button"
-                      onClick={() => setClosingConfirm(true)}
-                      className="text-xs font-bold text-[#C8322B] underline underline-offset-4 hover:opacity-75 cursor-pointer"
+                      onClick={() => {
+                        setManageError(null);
+                        setConfirmRemoveId(null);
+                        setManageNotesOpen(true);
+                      }}
+                      className="text-xs font-bold text-[#1F2A44] underline underline-offset-4 hover:text-[#2A7F9E] cursor-pointer"
                     >
-                      Close submissions early
+                      Manage submissions ({contribution_count})
                     </button>
-                  ) : (
+
+                    {canWrite && !closingConfirm && (
+                      <button
+                        type="button"
+                        onClick={() => setClosingConfirm(true)}
+                        className="text-xs font-bold text-[#C8322B] underline underline-offset-4 hover:opacity-75 cursor-pointer"
+                      >
+                        Close submissions early
+                      </button>
+                    )}
+                  </div>
+
+                  {canWrite && closingConfirm && (
                     <div className="p-4 bg-[#F9D9D6] border-2 border-[#1F2A44] rounded-[16px] space-y-3 text-xs text-[#1F2A44]">
                       <p className="font-semibold">
                         Seal submissions now? Friends won’t be able to add more notes, and sealed notes remain locked until{" "}
@@ -377,7 +427,7 @@ export default function SharedCapsulePage() {
                       {closeError && (
                         <p className="text-xs font-bold text-[#C8322B]">{closeError}</p>
                       )}
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={closeEarly}
@@ -510,6 +560,107 @@ export default function SharedCapsulePage() {
                   )}
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Manage Submissions Modal (creators/admins — metadata only, never exposes sealed contents) */}
+      {manageNotesOpen && (
+        <div className="fixed inset-0 z-50 bg-[#1F2A44]/55 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="w-full max-w-md max-h-[calc(100svh-1.5rem)] overflow-y-auto bg-[#FFFDF8] border-2 border-[#1F2A44] p-5 sm:p-6 rounded-[24px] shadow-[6px_6px_0_#1F2A44] space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-2xl font-bold text-[#1F2A44] min-w-0">
+                Manage Submissions
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setManageNotesOpen(false);
+                  setConfirmRemoveId(null);
+                }}
+                className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full border-2 border-[#1F2A44]/20 text-[#1F2A44] hover:bg-[#F7EBD8] cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-xs font-medium text-[#1F2A44]/70 leading-relaxed">
+              Sealed message contents stay hidden. Removing a submission permanently deletes it and any attached Polaroid or voice note.
+            </p>
+
+            {manageError && (
+              <p className="text-xs font-bold text-[#C8322B] bg-[#F9D9D6] border border-[#C8322B]/40 p-2.5 rounded-[10px]">
+                {manageError}
+              </p>
+            )}
+
+            <div className="space-y-2 max-h-80 overflow-y-auto pr-0.5">
+              {notes.length === 0 ? (
+                <p className="text-xs text-[#1F2A44]/60 text-center py-6">
+                  No submissions in this jar yet.
+                </p>
+              ) : (
+                notes.map((n) => {
+                  const meta =
+                    CATEGORY_MAP[n.category as ContributionCategoryId] ?? CATEGORY_MAP.custom;
+                  const confirming = confirmRemoveId === n.id;
+                  const busy = removingId === n.id;
+                  return (
+                    <div
+                      key={n.id}
+                      className="flex flex-wrap items-center justify-between gap-2 p-3 bg-[#F7EBD8] border-2 border-[#1F2A44]/20 rounded-[14px] text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-[#1F2A44] truncate">
+                          {meta.shortLabel}
+                          {n.visibility === "private" ? " · Private" : n.visibility === "anonymous" ? " · Anonymous" : ""}
+                        </p>
+                        <p className="text-[#1F2A44]/70 break-words">
+                          {n.author_label || "Member"}
+                          {n.submitted_at
+                            ? ` · ${formatInTimezone(n.submitted_at, capsule.timezone, {
+                                month: "short",
+                                day: "numeric",
+                              })}`
+                            : ""}
+                        </p>
+                      </div>
+
+                      {!confirming ? (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmRemoveId(n.id)}
+                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-[#C8322B]/50 text-[#C8322B] font-bold hover:bg-[#C8322B] hover:text-white transition-colors cursor-pointer"
+                          aria-label={`Remove ${meta.shortLabel} submission`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Remove
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => removeSubmission(n.id)}
+                            className="px-3 py-1.5 rounded-full bg-[#C8322B] text-white border border-[#1F2A44] font-bold disabled:opacity-50 cursor-pointer"
+                          >
+                            {busy ? "Removing…" : "Yes"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setConfirmRemoveId(null)}
+                            className="px-2.5 py-1.5 rounded-full bg-white border border-[#1F2A44]/30 text-[#1F2A44] font-bold cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>

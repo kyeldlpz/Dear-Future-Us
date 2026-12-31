@@ -59,15 +59,36 @@ export async function GET(
     .eq("capsule_id", id)
     .eq("user_id", user.id);
 
-  const safeNotes = (notes ?? []).map((n) => ({
-    id: n.id,
-    category: n.category,
-    visibility: n.visibility,
-    stationery_theme: n.stationery_theme,
-    placement_seed: n.placement_seed,
-    submitted_at: n.submitted_at,
-    is_mine: n.author_id === user.id,
-  }));
+  const memberNameMap = new Map<string, string>(
+    (members ?? []).map((m) => [m.user_id, m.hide_identity ? "Anonymous friend" : m.display_name])
+  );
+  const isAdminRole = membership.role === "creator" || membership.role === "admin";
+
+  const safeNotes = (notes ?? []).map((n) => {
+    const isMine = n.author_id === user.id;
+    // Never reveal anonymous authors, even to capsule creators/admins
+    const authorLabel =
+      n.visibility === "anonymous"
+        ? isMine
+          ? "You (anonymous)"
+          : "Anonymous friend"
+        : n.visibility === "private" && !isMine
+          ? "Private note"
+          : isMine
+            ? "You"
+            : memberNameMap.get(n.author_id) ?? "A friend";
+
+    return {
+      id: n.id,
+      category: n.category,
+      visibility: n.visibility,
+      stationery_theme: n.stationery_theme,
+      placement_seed: n.placement_seed,
+      submitted_at: n.submitted_at,
+      is_mine: isMine,
+      ...(isAdminRole ? { author_label: authorLabel } : {}),
+    };
+  });
 
   const safeMembers = (members ?? [])
     .filter((m) => !m.hide_identity || m.user_id === user.id || membership.role !== "member")
