@@ -139,7 +139,10 @@ export default function CreateCapsulePage() {
     const occ = OCCASIONS.find((o) => o.id === id)!;
     setOccasionId(id);
     setRecipient(occ.defaultFor);
-    setTitle(`${occ.defaultFor}’s ${occ.label} Jar`);
+    const possessive = occ.defaultFor.endsWith("s")
+      ? `${occ.defaultFor}’`
+      : `${occ.defaultFor}’s`;
+    setTitle(`${possessive} ${occ.label} Jar`);
   };
 
   const applyPreset = (presetId: string) => {

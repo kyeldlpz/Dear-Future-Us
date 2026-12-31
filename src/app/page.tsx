@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import {
@@ -26,6 +27,7 @@ export default function HomePage() {
   const [heroTheme, setHeroTheme] = useState("heirloom-apothecary");
   const [notes, setNotes] = useState<JarNoteItem[]>(INITIAL_DEMO_NOTES);
   const [justAdded, setJustAdded] = useState<string | null>(null);
+  const prefersReducedMotion = useReducedMotion();
   const palette = getJarPalette(heroTheme);
 
   const handleDropSticker = (category: ContributionCategoryId, label: string) => {
@@ -55,40 +57,41 @@ export default function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             {/* LEFT: Clean sticker row ABOVE bold white-outlined headline */}
             <div className="lg:col-span-6 space-y-6 text-left">
-              {/* Deliberate varied-size illustrated sticker cluster (ZERO overlap with headline!) */}
+              {/* Planetoño-inspired playful pop-in & gentle float sticker cluster */}
               <div className="flex items-end gap-2 sm:gap-3 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => handleDropSticker("resolutions", "Resolutions")}
-                  className="w-16 h-16 sm:w-20 sm:h-20 -rotate-6 hover:scale-110 transition-transform cursor-pointer"
-                  aria-label="Drop Resolutions ticket"
-                >
-                  <StickerArt id="resolutions" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDropSticker("future_self", "Future Self")}
-                  className="w-12 h-12 sm:w-14 sm:h-14 rotate-6 hover:scale-110 transition-transform cursor-pointer mb-1"
-                  aria-label="Drop Future Self ticket"
-                >
-                  <StickerArt id="future_self" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDropSticker("delulu", "Delulu")}
-                  className="w-20 h-20 sm:w-24 sm:h-24 rotate-3 hover:scale-110 transition-transform cursor-pointer"
-                  aria-label="Drop Delulu ticket"
-                >
-                  <StickerArt id="delulu" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDropSticker("predictions", "Predictions")}
-                  className="w-14 h-14 sm:w-16 sm:h-16 -rotate-12 hover:scale-110 transition-transform cursor-pointer mb-2"
-                  aria-label="Drop Predictions ticket"
-                >
-                  <StickerArt id="predictions" />
-                </button>
+                {[
+                  { id: "resolutions" as ContributionCategoryId, label: "Resolutions", cls: "w-16 h-16 sm:w-20 sm:h-20 -rotate-6", delay: 0.05 },
+                  { id: "future_self" as ContributionCategoryId, label: "Future Self", cls: "w-12 h-12 sm:w-14 sm:h-14 rotate-6 mb-1", delay: 0.14 },
+                  { id: "delulu" as ContributionCategoryId, label: "Delulu", cls: "w-20 h-20 sm:w-24 sm:h-24 rotate-3", delay: 0.22 },
+                  { id: "predictions" as ContributionCategoryId, label: "Predictions", cls: "w-14 h-14 sm:w-16 sm:h-16 -rotate-12 mb-2", delay: 0.3 },
+                ].map((s) => (
+                  <motion.button
+                    key={s.id}
+                    type="button"
+                    onClick={() => handleDropSticker(s.id, s.label)}
+                    initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.4, y: -32, rotate: -18 }}
+                    animate={
+                      prefersReducedMotion
+                        ? { opacity: 1, scale: 1 }
+                        : { opacity: 1, scale: 1, y: [0, -7, 0], rotate: 0 }
+                    }
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.1 }
+                        : {
+                            opacity: { duration: 0.35, delay: s.delay },
+                            scale: { type: "spring", stiffness: 260, damping: 14, delay: s.delay },
+                            y: { repeat: Infinity, duration: 3.4 + s.delay * 2, ease: "easeInOut", delay: s.delay + 0.4 },
+                          }
+                    }
+                    whileHover={{ scale: 1.16, rotate: 6 }}
+                    whileTap={{ scale: 0.92 }}
+                    className={`${s.cls} cursor-pointer`}
+                    aria-label={`Drop ${s.label} ticket`}
+                  >
+                    <StickerArt id={s.id} />
+                  </motion.button>
+                ))}
               </div>
 
               {/* Bold white-outlined die-cut headline matching reference sticker club vibe */}
@@ -126,8 +129,13 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* RIGHT: Real 3D Glass Jar + clean swatches */}
-            <div className="lg:col-span-6 flex flex-col items-center">
+            {/* RIGHT: Real 3D Glass Jar with playful bouncy drop-in on load */}
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: -48, scale: 0.86 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: "spring", stiffness: 180, damping: 16, delay: 0.12 }}
+              className="lg:col-span-6 flex flex-col items-center"
+            >
               <TimeCapsuleJar
                 notes={notes}
                 jarTheme={heroTheme}
@@ -156,7 +164,7 @@ export default function HomePage() {
                   {justAdded ? `+ ${justAdded}!` : `${notes.length} notes · drag to spin`}
                 </span>
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
 
