@@ -191,7 +191,7 @@ export default function CreateCapsulePage() {
     return (
       <div
         className="min-h-screen flex flex-col items-center justify-center p-4"
-        style={{ background: palette.auraBg }}
+        style={{ backgroundColor: palette.stageBg }}
       >
         <div className="w-full max-w-md bg-white rounded-[28px] p-8 shadow-[0_20px_60px_rgba(42,49,38,0.12)] text-center space-y-6">
           <div className="w-14 h-14 rounded-full bg-sage-soft text-forest inline-flex items-center justify-center mx-auto">
@@ -241,32 +241,26 @@ export default function CreateCapsulePage() {
 
   return (
     <div
-      className="min-h-screen transition-all duration-500 flex flex-col"
-      style={{ background: palette.auraBg }}
+      className="min-h-screen transition-colors duration-500 flex flex-col"
+      style={{ backgroundColor: palette.stageBg }}
     >
-      {/* Top minimal bar */}
-      <header className="w-full px-4 sm:px-8 h-16 flex items-center justify-between">
-        <Link href="/" className="inline-flex items-center gap-2.5 shrink-0">
-          <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-rose text-white font-display font-bold text-sm shadow-sm">
-            ♥
-          </span>
-          <span className="font-display text-lg font-semibold tracking-tight text-forest">
-            Dear Future Us
-          </span>
+      {/* Top crisp bar matching Lemme reference */}
+      <header className="w-full bg-[#0E0E0E] text-white px-4 sm:px-8 h-14 flex items-center justify-between">
+        <Link href="/" className="font-display text-xl font-bold tracking-[-0.04em] text-white">
+          dear future us
         </Link>
-
         <Link
           href="/dashboard"
-          className="px-4 py-2 text-xs sm:text-sm font-semibold text-forest bg-white/85 border border-forest/12 rounded-full hover:bg-white shadow-xs transition-colors"
+          className="px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#0E0E0E] bg-[#D4F56B] rounded-full hover:bg-white transition-colors"
         >
           My Jars
         </Link>
       </header>
 
       {/* Main Split Studio */}
-      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-8 py-4 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        {/* LEFT: Clean 3D Jar Stage */}
-        <section className="lg:col-span-7 flex flex-col items-center justify-center relative py-4 lg:py-8">
+      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-8 py-6 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        {/* LEFT: Full-bleed Live 3D WebGL Jar Stage */}
+        <section className="lg:col-span-7 flex flex-col items-center justify-center relative py-2 lg:py-6">
           <TimeCapsuleJar
             notes={PREVIEW_NOTES}
             jarTheme={jarTheme}
@@ -281,9 +275,9 @@ export default function CreateCapsulePage() {
           />
         </section>
 
-        {/* RIGHT: Effortless Who → When → Look Studio Card */}
+        {/* RIGHT: Bold Outlined Who → When → Look Card */}
         <aside className="lg:col-span-5 w-full">
-          <div className="bg-white rounded-[28px] p-6 sm:p-8 shadow-[0_18px_50px_rgba(42,49,38,0.1)] border border-white/80 space-y-6">
+          <div className="bg-white rounded-[28px] p-6 sm:p-8 shadow-[6px_6px_0_#0E0E0E] border-2 border-[#0E0E0E] space-y-6">
             {/* Stepper Pills */}
             <div className="flex items-center gap-2 flex-wrap">
               <button
@@ -552,7 +546,7 @@ export default function CreateCapsulePage() {
                           }`}
                         >
                           <span
-                            className="w-8 h-8 rounded-full shadow-inner border border-white"
+                            className="w-8 h-8 rounded-full border-2 border-[#0E0E0E]"
                             style={{ background: `radial-gradient(circle at 35% 30%, ${p.glassStart}, ${p.glassEnd})` }}
                           />
                           <span className="text-[10px] font-semibold text-forest truncate w-full text-center">

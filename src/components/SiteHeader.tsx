@@ -8,51 +8,47 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="w-full sticky top-0 z-40 bg-white/65 backdrop-blur-md border-b border-forest/8">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        <Link href="/" className="inline-flex items-center gap-2.5 group shrink-0">
-          {/* Mini sculpted jar mark */}
-          <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-rose text-white font-display font-bold text-sm shadow-sm">
-            ♥
-          </span>
-          <span className="font-display text-lg sm:text-xl font-semibold tracking-tight text-forest">
-            Dear Future Us
-          </span>
+    <header className="w-full sticky top-0 z-40">
+      <div className="bg-[#0E0E0E] text-white h-14 px-4 sm:px-8 flex items-center justify-between gap-4">
+        {!minimal && (
+          <nav className="hidden md:flex items-center gap-6 text-[11px] font-bold uppercase tracking-[0.1em]">
+            <Link href="/#how-it-works" className="hover:text-[#D4F56B] transition-colors">
+              How It Works
+            </Link>
+            <Link href="/#categories" className="hover:text-[#D4F56B] transition-colors">
+              Prompts
+            </Link>
+            <Link href="/dashboard" className="hover:text-[#D4F56B] transition-colors">
+              My Jars
+            </Link>
+          </nav>
+        )}
+
+        <Link
+          href="/"
+          className="font-display text-xl sm:text-2xl font-bold tracking-[-0.04em] text-white mx-auto md:mx-0 shrink-0"
+        >
+          dear future us
         </Link>
 
         {!minimal && (
           <>
-            <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-ink-muted">
-              <Link href="/#how-it-works" className="hover:text-forest transition-colors">
-                How it works
-              </Link>
-              <Link href="/#categories" className="hover:text-forest transition-colors">
-                Prompts
-              </Link>
-              <Link href="/dashboard" className="hover:text-forest transition-colors">
-                My Jars
-              </Link>
-            </nav>
-
-            <div className="hidden md:flex items-center gap-2.5">
-              <Link
-                href="/join"
-                className="px-4 py-2 text-sm font-semibold text-forest bg-white/80 border border-forest/15 rounded-full hover:bg-white transition-colors shadow-xs"
-              >
-                Join a Jar
+            <div className="hidden md:flex items-center gap-4 text-[11px] font-bold uppercase tracking-[0.1em]">
+              <Link href="/join" className="hover:text-[#D4F56B] transition-colors">
+                Join
               </Link>
               <Link
                 href="/create"
-                className="px-5 py-2 text-sm font-semibold text-white bg-forest-deep rounded-full hover:bg-forest transition-colors shadow-sm"
+                className="px-4 py-1.5 rounded-full bg-[#D4F56B] text-[#0E0E0E] hover:bg-white transition-colors"
               >
-                Create a Jar
+                Create Jar
               </Link>
             </div>
 
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
-              className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-full bg-white/85 border border-forest/15 text-forest"
+              className="md:hidden inline-flex items-center justify-center w-10 h-10 text-white"
               aria-label={open ? "Close menu" : "Open menu"}
               aria-expanded={open}
             >
@@ -62,31 +58,46 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
         )}
       </div>
 
+      {!minimal && (
+        <div className="bg-[#D4F56B] text-[#0E0E0E] border-b-2 border-[#0E0E0E] overflow-hidden whitespace-nowrap py-1.5">
+          <div className="inline-flex items-center gap-8 text-[11px] font-extrabold uppercase tracking-[0.1em] animate-marquee">
+            <span>✦ Sealed Until Your Chosen Date</span>
+            <span>✦ Real 3D Glass Capsule</span>
+            <span>✦ Private Invite-Only Barkada Link</span>
+            <span>✦ No Peeking Allowed</span>
+            <span>✦ Sealed Until Your Chosen Date</span>
+            <span>✦ Real 3D Glass Capsule</span>
+            <span>✦ Private Invite-Only Barkada Link</span>
+            <span>✦ No Peeking Allowed</span>
+          </div>
+        </div>
+      )}
+
       {!minimal && open && (
-        <div className="md:hidden border-t border-forest/10 bg-white/95 backdrop-blur-md px-4 py-5 space-y-4">
-          <div className="flex flex-col space-y-1 text-base font-medium text-forest">
-            <Link href="/#how-it-works" onClick={() => setOpen(false)} className="py-2.5 border-b border-forest/10">
-              How it works
+        <div className="md:hidden bg-white border-b-2 border-[#0E0E0E] px-4 py-5 space-y-4">
+          <div className="flex flex-col space-y-2 text-sm font-bold uppercase tracking-[0.06em] text-[#0E0E0E]">
+            <Link href="/#how-it-works" onClick={() => setOpen(false)} className="py-2 border-b border-[#0E0E0E]/15">
+              How It Works
             </Link>
-            <Link href="/#categories" onClick={() => setOpen(false)} className="py-2.5 border-b border-forest/10">
+            <Link href="/#categories" onClick={() => setOpen(false)} className="py-2 border-b border-[#0E0E0E]/15">
               Prompts
             </Link>
-            <Link href="/dashboard" onClick={() => setOpen(false)} className="py-2.5">
+            <Link href="/dashboard" onClick={() => setOpen(false)} className="py-2">
               My Jars
             </Link>
           </div>
-          <div className="grid grid-cols-1 gap-2.5 pt-2">
+          <div className="grid grid-cols-1 gap-2.5">
             <Link
               href="/create"
               onClick={() => setOpen(false)}
-              className="w-full text-center py-3.5 text-sm font-semibold text-white bg-forest-deep rounded-full"
+              className="w-full text-center py-3.5 text-xs font-extrabold uppercase tracking-[0.08em] text-[#0E0E0E] bg-[#D4F56B] border-2 border-[#0E0E0E] rounded-full"
             >
-              Create a Jar
+              Create Jar
             </Link>
             <Link
               href="/join"
               onClick={() => setOpen(false)}
-              className="w-full text-center py-3.5 text-sm font-semibold text-forest border border-forest/20 rounded-full"
+              className="w-full text-center py-3.5 text-xs font-extrabold uppercase tracking-[0.08em] text-[#0E0E0E] border-2 border-[#0E0E0E] rounded-full"
             >
               Join a Jar
             </Link>
