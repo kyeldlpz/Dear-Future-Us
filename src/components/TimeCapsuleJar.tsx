@@ -108,6 +108,65 @@ interface NoteBody3D {
   rotVel: THREE.Vector3;
 }
 
+/**
+ * Draws a crisp folded-envelope canvas texture with triangular V-flap creases
+ * and subtle shading so each 3D note reads unmistakably as a real sealed letter.
+ */
+function createEnvelopeTexture(paperHex: string, edgeHex: string): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 176;
+  const ctx = canvas.getContext("2d")!;
+
+  ctx.fillStyle = paperHex;
+  ctx.fillRect(0, 0, 256, 176);
+
+  // Subtle folded flap shadow triangle
+  ctx.fillStyle = "rgba(31, 42, 68, 0.07)";
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(128, 102);
+  ctx.lineTo(256, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // Bottom side creases
+  ctx.strokeStyle = "rgba(31, 42, 68, 0.2)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 176);
+  ctx.lineTo(128, 86);
+  ctx.lineTo(256, 176);
+  ctx.stroke();
+
+  // Crisp upper V-flap
+  ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(128, 96);
+  ctx.lineTo(256, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = edgeHex;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(128, 96);
+  ctx.lineTo(256, 0);
+  ctx.stroke();
+
+  // Outer crisp border
+  ctx.globalAlpha = 0.35;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(0, 0, 256, 176);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 const MAX_3D_NOTES = 36;
 
 export function TimeCapsuleJar({
@@ -220,17 +279,16 @@ export function TimeCapsuleJar({
     const bodyGeo = new THREE.LatheGeometry(profile, 72);
     const glassMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(palette.glassMid),
-      roughness: 0.06,
+      roughness: 0.05,
       metalness: 0.04,
-      transmission: 0.68,
       transparent: true,
-      opacity: 0.78,
-      ior: 1.5,
-      thickness: 0.9,
+      opacity: 0.3,
+      ior: 1.48,
       clearcoat: 1.0,
       clearcoatRoughness: 0.04,
-      reflectivity: 0.92,
-      side: THREE.DoubleSide,
+      reflectivity: 0.95,
+      envMapIntensity: 1.6,
+      side: THREE.FrontSide,
       depthWrite: false,
     });
     const glassMesh = new THREE.Mesh(bodyGeo, glassMat);
@@ -331,29 +389,46 @@ export function TimeCapsuleJar({
           CATEGORY_MAP[n.category as ContributionCategoryId] ?? CATEGORY_MAP.custom;
 
         const g = new THREE.Group();
-        const envGeo = new THREE.BoxGeometry(0.68, 0.44, 0.055);
-        const envMat = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(cat.paperAccent),
-          roughness: 0.55,
-          metalness: 0.05,
+        const envGeo = new THREE.BoxGeometry(0.56, 0.38, 0.045);
+        const envTex = createEnvelopeTexture(cat.paperColor, cat.paperAccent);
+        const sideMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(cat.paperColor),
+          roughness: 0.7,
         });
-        g.add(new THREE.Mesh(envGeo, envMat));
+        const faceMat = new THREE.MeshStandardMaterial({
+          map: envTex,
+          roughness: 0.62,
+          metalness: 0.02,
+        });
+        const envMesh = new THREE.Mesh(envGeo, [
+          sideMat,
+          sideMat,
+          sideMat,
+          sideMat,
+          faceMat,
+          faceMat,
+        ]);
+        envMesh.renderOrder = 1;
+        g.add(envMesh);
 
-        // Cream wax seal bead for clear contrast inside glass
-        const sealGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.08, 16);
+        // Raised wax seal dot centered on the flap tip
+        const sealGeo = new THREE.CylinderGeometry(0.055, 0.062, 0.068, 20);
         sealGeo.rotateX(Math.PI / 2);
         const sealMat = new THREE.MeshStandardMaterial({
-          color: new THREE.Color("#F7EBD8"),
-          roughness: 0.28,
-          metalness: 0.08,
+          color: new THREE.Color(cat.paperAccent),
+          roughness: 0.25,
+          metalness: 0.12,
         });
-        g.add(new THREE.Mesh(sealGeo, sealMat));
+        const sealMesh = new THREE.Mesh(sealGeo, sealMat);
+        sealMesh.position.y = -0.02;
+        sealMesh.renderOrder = 2;
+        g.add(sealMesh);
 
         const angle = rand() * Math.PI * 2;
-        const rad = 0.22 + rand() * 0.56;
+        const rad = 0.16 + rand() * 0.42;
         const pos = new THREE.Vector3(
           Math.cos(angle) * rad,
-          -1.08 + rand() * 0.9,
+          -0.84 + rand() * 0.75,
           Math.sin(angle) * rad
         );
         g.position.copy(pos);
@@ -478,8 +553,8 @@ export function TimeCapsuleJar({
         b.rotVel.multiplyScalar(0.95);
         b.pos.add(b.vel);
 
-        // Constrain inside jar cavity
-        const maxR = b.pos.y < -0.95 ? 0.78 : 0.92;
+        // Strict inner containment (accounts for envelope half-diagonal so corners never poke out!)
+        const maxR = b.pos.y < -0.65 ? 0.56 : 0.74;
         const r = Math.hypot(b.pos.x, b.pos.z);
         if (r > maxR) {
           const s = maxR / r;
@@ -488,15 +563,15 @@ export function TimeCapsuleJar({
           b.vel.x *= -0.5;
           b.vel.z *= -0.5;
         }
-        if (b.pos.y < -1.14) {
-          b.pos.y = -1.14;
-          b.vel.y *= -0.35;
-          b.vel.x *= 0.85;
-          b.vel.z *= 0.85;
-          b.rotVel.multiplyScalar(0.8);
+        if (b.pos.y < -0.92) {
+          b.pos.y = -0.92;
+          b.vel.y *= -0.32;
+          b.vel.x *= 0.84;
+          b.vel.z *= 0.84;
+          b.rotVel.multiplyScalar(0.75);
         }
-        if (b.pos.y > 0.52) {
-          b.pos.y = 0.52;
+        if (b.pos.y > 0.36) {
+          b.pos.y = 0.36;
           b.vel.y *= -0.4;
         }
 
