@@ -222,18 +222,24 @@ export default function HomePage() {
         </div>
 
         {/* HOW IT WORKS */}
-        <section id="how-it-works" className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
+        <section id="how-it-works" className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-5">
           {[
-            { tag: "01 · WHO", title: "Pick your people", desc: "Choose an occasion — New Year, Barkada, Future Self, Graduation, or Christmas — and name the tag.", bg: "#CFE8E2", text: "#1F2A44" },
-            { tag: "02 · WHEN", title: "Set your unlock date", desc: "Pick a preset or enter any custom close and reveal date/time manually in Manila time.", bg: "#FFFDF8", text: "#1F2A44" },
-            { tag: "03 · LOOK", title: "Customize your 3D jar", desc: "Spin the glass jar in 360°, choose your glass tint, toggle the bow, and share your invite link.", bg: "#2A7F9E", text: "#F7EBD8" },
+            { num: "01", label: "WHO", title: "Pick your people", desc: "Choose an occasion — New Year, Barkada, Future Self, Graduation, or Christmas — and name the tag.", bg: "#CFE8E2", text: "#1F2A44", stickerBg: "#F08C83", stickerInk: "#1F2A44", rotate: "-rotate-6" },
+            { num: "02", label: "WHEN", title: "Set your unlock date", desc: "Pick a preset or enter any custom close and reveal date/time manually in Manila time.", bg: "#FFFDF8", text: "#1F2A44", stickerBg: "#F2D35B", stickerInk: "#1F2A44", rotate: "rotate-3" },
+            { num: "03", label: "LOOK", title: "Customize your 3D jar", desc: "Spin the glass jar in 360°, choose your glass tint, toggle the bow, and share your invite link.", bg: "#2A7F9E", text: "#F7EBD8", stickerBg: "#C8322B", stickerInk: "#F7EBD8", rotate: "-rotate-3" },
           ].map((item) => (
             <div
-              key={item.tag}
+              key={item.label}
               style={{ backgroundColor: item.bg, color: item.text }}
-              className="border-2 border-[#1F2A44] rounded-[24px] p-7 shadow-[5px_5px_0_#1F2A44] space-y-2.5"
+              className="relative border-2 border-[#1F2A44] rounded-[24px] p-7 pt-9 shadow-[5px_5px_0_#1F2A44] space-y-2.5"
             >
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] opacity-85">{item.tag}</p>
+              <span
+                style={{ backgroundColor: item.stickerBg, color: item.stickerInk }}
+                className={`absolute -top-4 right-5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border-2 border-[#1F2A44] ring-[4px] ring-white shadow-[0_6px_14px_rgba(31,42,68,0.18)] text-xs font-extrabold uppercase tracking-[0.08em] ${item.rotate}`}
+              >
+                <span className="opacity-70">{item.num}</span>
+                <span>{item.label}</span>
+              </span>
               <h3 className="font-display text-2xl font-bold tracking-tight">{item.title}</h3>
               <p className="text-sm font-medium leading-relaxed opacity-90">{item.desc}</p>
             </div>
