@@ -54,9 +54,9 @@ function RealFireworksCanvas() {
     const sparks: Spark[] = [];
 
     const launchRocket = () => {
-      // Spread launches nicely across left & center sky (avoiding hidden card corner)
-      const x = w * (0.1 + Math.random() * 0.56);
-      const targetY = h * (0.14 + Math.random() * 0.34);
+      // Spread launches across the entire dynamic screen width
+      const x = w * (0.06 + Math.random() * 0.88);
+      const targetY = h * (0.1 + Math.random() * 0.42);
       rockets.push({
         x,
         y: h + 10,
@@ -362,23 +362,29 @@ export function OccasionAtmosphere({
 
   const items = useMemo(() => {
     if (prefersReducedMotion) return [];
-    const count = theme.particleType === "snowflakes" ? 20 : 18;
+    const count =
+      theme.particleType === "snowflakes"
+        ? 34
+        : theme.particleType === "confetti"
+          ? 36
+          : 28;
+    // Golden-ratio distribution spreads motifs uniformly across any screen aspect ratio
     return Array.from({ length: count }).map((_, i) => ({
       id: i,
-      left: `${(i * 29 + 6) % 94}%`,
-      top: `${(i * 31 + 7) % 90}%`,
+      left: `${((i * 38.1966) % 98) + 1}%`,
+      top: `${((i * 61.8034) % 96) + 2}%`,
       size:
         theme.particleType === "snowflakes"
-          ? 24 + (i % 3) * 14
+          ? 20 + (i % 4) * 10
           : theme.particleType === "organic"
-            ? 32 + (i % 3) * 20
+            ? 28 + (i % 4) * 14
             : theme.particleType === "hearts"
-              ? 22 + (i % 3) * 14
-              : 14 + (i % 3) * 10,
+              ? 20 + (i % 4) * 10
+              : 14 + (i % 4) * 8,
       color: theme.particleColors[i % theme.particleColors.length] ?? "#FFFFFF",
-      delay: `${(i * 0.42) % 6}s`,
-      duration: `${6 + (i % 5)}s`,
-      rot: (i * 41) % 360,
+      delay: `-${(i * 0.85) % 14}s`,
+      duration: `${7 + (i % 6) * 1.4}s`,
+      rot: (i * 47) % 360,
     }));
   }, [theme, prefersReducedMotion]);
 
@@ -458,16 +464,18 @@ export function OccasionAtmosphere({
           </div>
         ))}
 
-      {/* Crescent moons & stars gliding diagonally across the screen */}
+      {/* Crescent moons & stars distributed across the full dynamic viewport */}
       {theme.particleType === "moons" &&
         items.map((p) => (
           <div
             key={p.id}
-            className="absolute left-0 top-0 animate-glide-diagonal"
+            className={`absolute ${p.id % 2 === 0 ? "animate-drift-across" : "animate-float-up"}`}
             style={{
-              animationDelay: `-${(p.id * 1.2) % 15}s`,
-              animationDuration: `${12 + (p.id % 5) * 2}s`,
-              opacity: 0.85,
+              left: p.id % 2 === 0 ? 0 : p.left,
+              top: p.id % 2 === 0 ? p.top : 0,
+              animationDelay: p.delay,
+              animationDuration: `${11 + (p.id % 5) * 2.2}s`,
+              opacity: 0.86,
             }}
           >
             {p.id % 3 === 0 ? (
@@ -495,7 +503,7 @@ export function OccasionAtmosphere({
               height: `${p.size * 0.45}px`,
               backgroundColor: p.color,
               transform: `rotate(${p.rot}deg)`,
-              animationDelay: p.delay,
+              animationDelay: `-${(p.id * 0.7) % 10}s`,
               animationDuration: p.duration,
               opacity: 0.92,
             }}
