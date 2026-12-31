@@ -475,7 +475,7 @@ export default function WriteContributionPage() {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#1F2A44]/75 mt-1 line-clamp-2">
+                    <p className="text-xs text-[#1F2A44]/80 mt-1 leading-relaxed break-words">
                       {cat.description}
                     </p>
                   </div>
@@ -504,7 +504,9 @@ export default function WriteContributionPage() {
             </div>
 
             {draftSavedMsg && (
-              <p className="text-xs text-[#2A7F9E] font-bold">{draftSavedMsg}</p>
+              <p className="text-xs sm:text-sm font-bold text-[#1F2A44] bg-[#CFE8E2] border-2 border-[#1F2A44] px-3.5 py-2 rounded-[12px] break-words leading-snug">
+                {draftSavedMsg}
+              </p>
             )}
 
             <div
@@ -724,9 +726,9 @@ export default function WriteContributionPage() {
               style={{ backgroundColor: selectedStationery.bg }}
               className="border-2 border-[#1F2A44] p-6 sm:p-8 rounded-[24px] shadow-[5px_5px_0_#1F2A44] space-y-5"
             >
-              <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.1em] text-[#1F2A44]/65 font-extrabold border-b border-[#1F2A44]/15 pb-3">
-                <span>{category.label}</span>
-                <span>Time Capsule</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] uppercase tracking-[0.1em] text-[#1F2A44]/75 font-extrabold border-b border-[#1F2A44]/15 pb-3">
+                <span className="break-words">{category.label}</span>
+                <span className="shrink-0">Time Capsule</span>
               </div>
 
               {title && (
@@ -822,7 +824,7 @@ export default function WriteContributionPage() {
             )}
 
             {submitError && (
-              <p className="text-xs font-semibold text-[#C8322B] bg-[#F9D9D6] border-2 border-[#C8322B]/40 p-3 rounded-[12px]">
+              <p role="alert" className="text-xs sm:text-sm font-semibold text-[#7A1D18] bg-[#FCE7E4] border-2 border-[#C8322B] p-3.5 rounded-[14px] break-words leading-snug">
                 {submitError}
               </p>
             )}
@@ -878,20 +880,22 @@ export default function WriteContributionPage() {
                 Nobody can peek until your capsule’s reveal date arrives.
               </p>
               {submitError && (
-                <p className="text-xs font-semibold text-[#C8322B] mt-2">{submitError}</p>
+                <p role="alert" className="text-xs sm:text-sm font-semibold text-[#7A1D18] bg-[#FCE7E4] border-2 border-[#C8322B] p-3 rounded-[12px] mt-3 break-words leading-snug">
+                  {submitError}
+                </p>
               )}
             </div>
             <div className="flex flex-col sm:flex-row justify-center gap-3">
               <button
                 type="button"
                 onClick={writeAnother}
-                className="px-6 py-3.5 min-h-[48px] bg-[#F2D35B] text-[#1F2A44] border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] rounded-full shadow-[3px_3px_0_#1F2A44] cursor-pointer"
+                className="inline-flex items-center justify-center px-6 py-3.5 min-h-[48px] bg-[#F2D35B] text-[#1F2A44] border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] rounded-full shadow-[3px_3px_0_#1F2A44] cursor-pointer"
               >
                 Write Another Note
               </button>
               <Link
                 href={`/capsules/${params.id}`}
-                className="px-6 py-3.5 min-h-[48px] bg-white border-2 border-[#1F2A44] text-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] rounded-full"
+                className="inline-flex items-center justify-center px-6 py-3.5 min-h-[48px] bg-white border-2 border-[#1F2A44] text-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] rounded-full"
               >
                 Return to Jar
               </Link>

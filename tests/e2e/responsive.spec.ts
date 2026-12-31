@@ -32,7 +32,7 @@ test.describe("Dear Future Us — buttons, flows & responsive audit", () => {
     await page.goto("/create");
     await expect(page.getByRole("heading", { name: /Who is this jar for/i })).toBeVisible();
 
-    await page.getByRole("button", { name: /New Year 2027/i }).click();
+    await page.getByRole("button", { name: /^New Year$/i }).click();
     await page.getByRole("button", { name: /Next: When it opens/i }).click();
     await expect(page.getByRole("heading", { name: /When should it open/i })).toBeVisible();
 

@@ -39,14 +39,51 @@ const OCCASIONS: Array<{
   id: OccasionAtmosphereId;
   label: string;
   defaultFor: string;
+  recommendedCategories: ContributionCategoryId[];
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "new-year", label: "New Year 2027", defaultFor: "Our Barkada", icon: PartyPopper },
-  { id: "barkada", label: "Barkada Circle", defaultFor: "The Group Chat", icon: Users },
-  { id: "graduation", label: "Graduation", defaultFor: "Class of 2027", icon: GraduationCap },
-  { id: "christmas", label: "Christmas", defaultFor: "Our Family", icon: Gift },
-  { id: "wedding", label: "Wedding", defaultFor: "The Newlyweds", icon: Heart },
-  { id: "future-self", label: "Future Self", defaultFor: "2027 Me", icon: Briefcase },
+  {
+    id: "new-year",
+    label: "New Year",
+    defaultFor: "Our Barkada",
+    recommendedCategories: ["resolutions", "future_self", "delulu", "predictions", "barkada_message"],
+    icon: PartyPopper,
+  },
+  {
+    id: "barkada",
+    label: "Barkada Circle",
+    defaultFor: "The Group Chat",
+    recommendedCategories: ["barkada_message", "predictions", "delulu", "photos_memories", "custom"],
+    icon: Users,
+  },
+  {
+    id: "graduation",
+    label: "Graduation",
+    defaultFor: "Class of 2027",
+    recommendedCategories: ["career", "future_self", "predictions", "photos_memories", "barkada_message"],
+    icon: GraduationCap,
+  },
+  {
+    id: "christmas",
+    label: "Christmas",
+    defaultFor: "Our Family",
+    recommendedCategories: ["barkada_message", "photos_memories", "future_self", "custom"],
+    icon: Gift,
+  },
+  {
+    id: "wedding",
+    label: "Wedding",
+    defaultFor: "The Newlyweds",
+    recommendedCategories: ["future_self", "barkada_message", "photos_memories", "custom"],
+    icon: Heart,
+  },
+  {
+    id: "future-self",
+    label: "Future Self",
+    defaultFor: "Future Me",
+    recommendedCategories: ["future_self", "resolutions", "career", "financial", "personal_growth"],
+    icon: Briefcase,
+  },
 ];
 
 const REVEAL_PRESETS = [
@@ -113,17 +150,18 @@ export default function CreateCapsulePage() {
   const router = useRouter();
   const [step, setStep] = useState<WizardStep>("who");
   const [occasionId, setOccasionId] = useState<OccasionAtmosphereId>("barkada");
-  const [recipient, setRecipient] = useState("Our Barkada");
-  const [title, setTitle] = useState("Our 2027 Time Capsule");
+  const [hasPickedOccasion, setHasPickedOccasion] = useState(false);
+  const [recipient, setRecipient] = useState("");
+  const [title, setTitle] = useState("");
+  const [titleTouched, setTitleTouched] = useState(false);
   const [description, setDescription] = useState("");
   const [jarTheme, setJarTheme] = useState("heirloom-apothecary");
   const [showBow, setShowBow] = useState(true);
   const [revealPreset, setRevealPreset] = useState("nye-2027");
   const [closesAt, setClosesAt] = useState("2027-01-31T23:59");
   const [revealsAt, setRevealsAt] = useState("2027-12-31T20:00");
-  const [allowedCategories, setAllowedCategories] = useState<ContributionCategoryId[]>(
-    CONTRIBUTION_CATEGORIES.map((c) => c.id)
-  );
+  const [allowedCategories, setAllowedCategories] = useState<ContributionCategoryId[]>([]);
+  const [categoriesTouched, setCategoriesTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dateError, setDateError] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -154,10 +192,19 @@ export default function CreateCapsulePage() {
     }
   }, [revealsAt]);
 
+  const buildSuggestedTitle = (whoText: string, occId: OccasionAtmosphereId, revealIso: string) => {
+    const occ = OCCASIONS.find((o) => o.id === occId);
+    const year = revealIso.slice(0, 4) || "2027";
+    const who = whoText.trim() || occ?.defaultFor || "";
+    if (!who) return "";
+    const possessive = who.endsWith("s") ? `${who}’` : `${who}’s`;
+    return `${possessive} ${occ?.label ?? "Time Capsule"} ${year} Jar`;
+  };
+
   const toggleCategory = (id: ContributionCategoryId) => {
+    setCategoriesTouched(true);
     setAllowedCategories((prev) => {
       if (prev.includes(id)) {
-        if (prev.length === 1) return prev;
         return prev.filter((c) => c !== id);
       }
       return [...prev, id];
@@ -166,12 +213,17 @@ export default function CreateCapsulePage() {
 
   const selectOccasion = (id: OccasionAtmosphereId) => {
     const occ = OCCASIONS.find((o) => o.id === id)!;
+    setHasPickedOccasion(true);
     setOccasionId(id);
-    setRecipient(occ.defaultFor);
-    const possessive = occ.defaultFor.endsWith("s")
-      ? `${occ.defaultFor}’`
-      : `${occ.defaultFor}’s`;
-    setTitle(`${possessive} ${occ.label} Jar`);
+    if (!recipient.trim()) {
+      setRecipient(occ.defaultFor);
+    }
+    if (!titleTouched) {
+      setTitle(buildSuggestedTitle(recipient.trim() || occ.defaultFor, id, revealsAt));
+    }
+    if (!categoriesTouched) {
+      setAllowedCategories(occ.recommendedCategories);
+    }
   };
 
   const applyPreset = (presetId: string) => {
@@ -180,6 +232,9 @@ export default function CreateCapsulePage() {
     if (p) {
       setClosesAt(p.closesAt);
       setRevealsAt(p.revealsAt);
+      if (!titleTouched && (hasPickedOccasion || recipient.trim())) {
+        setTitle(buildSuggestedTitle(recipient, occasionId, p.revealsAt));
+      }
     }
   };
 
@@ -187,6 +242,10 @@ export default function CreateCapsulePage() {
     setServerError(null);
     if (!title.trim()) {
       setServerError("Please give your jar a name.");
+      return;
+    }
+    if (allowedCategories.length === 0) {
+      setServerError("Pick at least one note type for your jar.");
       return;
     }
 
@@ -394,7 +453,7 @@ export default function CreateCapsulePage() {
                 <div className="grid grid-cols-2 gap-2.5">
                   {OCCASIONS.map((occ) => {
                     const Icon = occ.icon;
-                    const active = occasionId === occ.id;
+                    const active = hasPickedOccasion && occasionId === occ.id;
                     return (
                       <button
                         key={occ.id}
@@ -422,7 +481,13 @@ export default function CreateCapsulePage() {
                   <input
                     type="text"
                     value={recipient}
-                    onChange={(e) => setRecipient(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setRecipient(val);
+                      if (!titleTouched && val.trim()) {
+                        setTitle(buildSuggestedTitle(val, occasionId, revealsAt));
+                      }
+                    }}
                     placeholder="e.g., College Barkada"
                     className="w-full min-h-[48px] px-4 rounded-[14px] border-2 border-[#1F2A44]/20 bg-[#FFFDF8] text-sm font-medium text-[#1F2A44] placeholder:text-[#1F2A44]/40 transition-shadow"
                   />
@@ -526,6 +591,9 @@ export default function CreateCapsulePage() {
                       onChange={(e) => {
                         setRevealPreset("custom");
                         setRevealsAt(e.target.value);
+                        if (!titleTouched && (hasPickedOccasion || recipient.trim())) {
+                          setTitle(buildSuggestedTitle(recipient, occasionId, e.target.value));
+                        }
                       }}
                       className="block w-full max-w-full min-w-0 box-border min-h-[44px] px-3 py-2 rounded-[12px] border border-forest/15 bg-white text-xs sm:text-sm text-forest text-left appearance-none"
                     />
@@ -580,10 +648,18 @@ export default function CreateCapsulePage() {
                   <input
                     type="text"
                     value={title}
-                    onChange={(e) => setTitle(e.target.value)}
+                    onChange={(e) => {
+                      setTitleTouched(true);
+                      setTitle(e.target.value);
+                    }}
                     placeholder="e.g., Barkada’s 2027 Jar"
                     className="w-full min-h-[46px] px-4 rounded-[14px] border-2 border-[#1F2A44]/20 bg-[#FFFDF8] text-sm font-medium text-[#1F2A44] placeholder:text-[#1F2A44]/40 transition-shadow"
                   />
+                  {!titleTouched && title && (
+                    <p className="text-[11px] font-medium text-ink-muted">
+                      Suggested from your Who &amp; When choices — feel free to rename it.
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -641,9 +717,21 @@ export default function CreateCapsulePage() {
 
                 {/* Compact Category Chips */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-forest">
-                    Note types ({allowedCategories.length})
-                  </label>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-xs font-bold text-forest">
+                      Note types ({allowedCategories.length})
+                    </label>
+                    {!categoriesTouched && allowedCategories.length > 0 && (
+                      <span className="text-[10px] font-semibold text-ink-muted">
+                        Suggested from Who
+                      </span>
+                    )}
+                    {allowedCategories.length === 0 && (
+                      <span className="text-[10px] font-semibold text-[#C8322B]">
+                        Pick at least one
+                      </span>
+                    )}
+                  </div>
                   <div className="flex flex-wrap gap-1.5">
                     {CONTRIBUTION_CATEGORIES.map((cat) => {
                       const active = allowedCategories.includes(cat.id);

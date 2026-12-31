@@ -3,7 +3,7 @@
 import React, { useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Mail, ArrowLeft, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
+import { Mail, ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, X } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/utils";
@@ -24,30 +24,69 @@ function AuthFormInner() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [errorPopup, setErrorPopup] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(
     searchParams.get("error") ? "Sign-in did not complete. Please try again." : null
   );
 
+  const showValidationError = (msg: string) => {
+    setError(msg);
+    setErrorPopup(msg);
+  };
+
+  const validateAuthFields = (): string | null => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      return "Please enter your email address.";
+    }
+    if (/\s/.test(trimmedEmail)) {
+      return "Email addresses cannot contain spaces.";
+    }
+    // Strict basic email format check (local@domain.tld, no disallowed control/invalid chars)
+    if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(trimmedEmail)) {
+      return "Please enter a valid email address (for example, name@gmail.com).";
+    }
+    if (mode === "password") {
+      if (!password) {
+        return "Please enter your password.";
+      }
+      if (password.trim().length < 6) {
+        return "Password must be at least 6 characters long (not just spaces).";
+      }
+    }
+    return null;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!configured) {
-      setError("Connect your Supabase project in .env.local to sign in.");
+    setMessage(null);
+    setError(null);
+    setErrorPopup(null);
+
+    const validationMsg = validateAuthFields();
+    if (validationMsg) {
+      showValidationError(validationMsg);
       return;
     }
+
+    if (!configured) {
+      showValidationError("Connect your Supabase project in .env.local to sign in.");
+      return;
+    }
+
     setLoading(true);
-    setError(null);
-    setMessage(null);
+    const trimmedEmail = email.trim();
     const supabase = createClient();
 
     if (mode === "magic") {
       const { error: err } = await supabase.auth.signInWithOtp({
-        email,
+        email: trimmedEmail,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
         },
       });
       if (err) {
-        setError(
+        showValidationError(
           /rate limit/i.test(err.message)
             ? "Email limit reached for now. Switch to password sign-in below to get in right away."
             : err.message
@@ -57,17 +96,19 @@ function AuthFormInner() {
       }
     } else if (isSignUp) {
       const { data: signUpData, error: err } = await supabase.auth.signUp({
-        email,
+        email: trimmedEmail,
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
         },
       });
       if (err) {
-        setError(
+        showValidationError(
           /rate limit/i.test(err.message)
             ? "Email confirmation limit reached. Wait a bit or ask the host to turn off Confirm Email in Supabase."
-            : err.message
+            : /invalid.*email|unable to validate email/i.test(err.message)
+              ? "That email address looks invalid. Please double-check for typos."
+              : err.message
         );
       } else if (signUpData.session) {
         // Confirm Email is OFF in Supabase — sign right in immediately!
@@ -77,9 +118,17 @@ function AuthFormInner() {
         setMessage("Account created! Check your email to verify, or sign in.");
       }
     } else {
-      const { error: err } = await supabase.auth.signInWithPassword({ email, password });
-      if (err) setError(err.message);
-      else {
+      const { error: err } = await supabase.auth.signInWithPassword({
+        email: trimmedEmail,
+        password,
+      });
+      if (err) {
+        showValidationError(
+          /invalid login credentials/i.test(err.message)
+            ? "Incorrect email or password. Please check and try again."
+            : err.message
+        );
+      } else {
         router.push(next);
         router.refresh();
       }
@@ -89,6 +138,25 @@ function AuthFormInner() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-10 sm:py-16 space-y-4">
+      {/* Dismissible validation / auth error popup */}
+      {errorPopup && (
+        <div
+          role="alert"
+          className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md bg-[#FCE7E4] border-2 border-[#C8322B] rounded-[18px] p-4 shadow-[4px_4px_0_#1F2A44] flex items-start gap-3 text-[#7A1D18]"
+        >
+          <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-[#C8322B]" />
+          <p className="text-sm font-semibold leading-snug flex-1 break-words">{errorPopup}</p>
+          <button
+            type="button"
+            onClick={() => setErrorPopup(null)}
+            aria-label="Dismiss error"
+            className="shrink-0 p-1 rounded-full hover:bg-[#C8322B]/15 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       <Link
         href="/"
         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border-2 border-[#1F2A44] text-xs font-extrabold uppercase tracking-[0.06em] text-[#1F2A44] hover:bg-[#F2D35B] transition-colors"
@@ -118,7 +186,7 @@ function AuthFormInner() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="email" className="block text-xs font-bold uppercase tracking-[0.08em] text-forest">
               Email address
@@ -153,7 +221,7 @@ function AuthFormInner() {
           )}
 
           {error && (
-            <p className="text-xs text-[#8C2F24] bg-rose-soft/80 border border-rose/40 p-3 rounded-[3px]">
+            <p role="alert" className="text-xs font-semibold text-[#7A1D18] bg-[#FCE7E4] border-2 border-[#C8322B]/60 p-3 rounded-[12px] break-words leading-snug">
               {error}
             </p>
           )}

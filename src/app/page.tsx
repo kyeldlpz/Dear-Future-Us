@@ -132,42 +132,61 @@ export default function HomePage() {
                     { id: "future_self" as ContributionCategoryId, label: "Future Self", cls: "w-11 h-11 sm:w-12 sm:h-12 rotate-6 mb-1", delay: 0.14 },
                     { id: "delulu" as ContributionCategoryId, label: "Delulu", cls: "w-16 h-16 sm:w-20 sm:h-20 rotate-3", delay: 0.22 },
                     { id: "predictions" as ContributionCategoryId, label: "Predictions", cls: "w-12 h-12 sm:w-14 sm:h-14 -rotate-12 mb-1", delay: 0.3 },
-                  ].map((s) => (
-                    <motion.button
-                      key={s.id}
-                      type="button"
-                      onClick={() => handleDropSticker(s.id, s.label)}
-                      initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.4, y: -28, rotate: -18 }}
-                      animate={
-                        prefersReducedMotion
-                          ? { opacity: 1, scale: 1 }
-                          : { opacity: 1, scale: 1, y: [0, -6, 0], rotate: 0 }
-                      }
-                      transition={
-                        prefersReducedMotion
-                          ? { duration: 0.1 }
-                          : {
-                              opacity: { duration: 0.35, delay: s.delay },
-                              scale: { type: "spring", stiffness: 260, damping: 14, delay: s.delay },
-                              y: { repeat: Infinity, duration: 3.4 + s.delay * 2, ease: "easeInOut", delay: s.delay + 0.4 },
-                            }
-                      }
-                      whileHover={{ scale: 1.16, rotate: 6 }}
-                      whileTap={{ scale: 0.92 }}
-                      className={`${s.cls} cursor-pointer`}
-                      aria-label={`Drop ${s.label} ticket`}
-                    >
-                      <StickerArt id={s.id} />
-                    </motion.button>
-                  ))}
+                  ].map((s) => {
+                    const isHeroPulsing = activePulse?.id === s.id;
+                    return (
+                      <motion.button
+                        key={s.id}
+                        type="button"
+                        onClick={() => handleDropSticker(s.id, s.label)}
+                        initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.4, y: -28, rotate: -18 }}
+                        animate={
+                          prefersReducedMotion
+                            ? { opacity: 1, scale: isHeroPulsing ? 1.2 : 1 }
+                            : isHeroPulsing
+                              ? { opacity: 1, scale: [1, 1.38, 0.96, 1.1, 1], y: [0, -14, 0], rotate: [0, -10, 8, 0] }
+                              : { opacity: 1, scale: 1, y: [0, -6, 0], rotate: 0 }
+                        }
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0.12 }
+                            : isHeroPulsing
+                              ? { duration: 0.48, ease: [0.16, 1, 0.3, 1] }
+                              : {
+                                  opacity: { duration: 0.35, delay: s.delay },
+                                  scale: { type: "spring", stiffness: 260, damping: 14, delay: s.delay },
+                                  y: { repeat: Infinity, duration: 3.4 + s.delay * 2, ease: "easeInOut", delay: s.delay + 0.4 },
+                                }
+                        }
+                        whileHover={prefersReducedMotion ? undefined : { scale: 1.22, rotate: 6 }}
+                        whileTap={prefersReducedMotion ? undefined : { scale: 1.28, y: -8, rotate: -4 }}
+                        className={`${s.cls} relative cursor-pointer touch-manipulation`}
+                        aria-label={`Drop ${s.label} ticket`}
+                      >
+                        <AnimatePresence>
+                          {isHeroPulsing && (
+                            <motion.span
+                              key={activePulse.key}
+                              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 2, scale: 0.6 }}
+                              animate={prefersReducedMotion ? { opacity: 1 } : { opacity: [0, 1, 1, 0], y: -24, scale: [0.6, 1.2, 1] }}
+                              exit={{ opacity: 0 }}
+                              transition={{ duration: 0.55 }}
+                              className="pointer-events-none absolute -top-2 -right-1 z-20 px-1.5 py-0.5 rounded-full bg-[#C8322B] text-[#F7EBD8] border border-[#1F2A44] text-[10px] font-extrabold leading-none shadow-sm"
+                            >
+                              +1
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
+                        <StickerArt id={s.id} />
+                      </motion.button>
+                    );
+                  })}
                 </div>
 
                 <h1
-                  className="font-display text-[clamp(2.5rem,5.2vw,4.3rem)] font-bold leading-[0.96] tracking-[-0.04em] text-[#1F2A44]"
+                  className="font-display text-[clamp(2.5rem,5.2vw,4.3rem)] font-bold leading-[0.98] tracking-[-0.035em] text-[#1F2A44]"
                   style={{
-                    paintOrder: "stroke fill",
-                    WebkitTextStroke: "9px #FFFFFF",
-                    filter: "drop-shadow(0 6px 0 rgba(31,42,68,0.12))",
+                    textShadow: "0 3px 0 rgba(255,255,255,0.7)",
                   }}
                 >
                   Seal it for
